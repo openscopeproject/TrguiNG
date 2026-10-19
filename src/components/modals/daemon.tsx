@@ -38,6 +38,7 @@ const { TAURI } = await import(/* webpackChunkName: "taurishim" */"taurishim");
 
 interface FormValues extends InterfaceFormValues {
     intervals: ServerConfig["intervals"],
+    diffPolling: boolean,
     session?: SessionInfo,
     bandwidthGroups?: BandwidthGroup[],
 }
@@ -83,6 +84,31 @@ function PollingPanel({ form }: { form: UseFormReturnType<FormValues> }) {
                 />
             </Grid.Col>
             <Grid.Col span={2} />
+            <Grid.Col span={5}>
+                <Checkbox
+                    my="md"
+                    label={<Box>
+                        <span>{t("modals.daemon.diffPolling")}</span>
+                        <HoverCard width={380} shadow="md">
+                            <HoverCard.Target>
+                                <Icon.Question />
+                            </HoverCard.Target>
+                            <HoverCard.Dropdown>
+                                <Text size="sm">
+                                    {t("modals.common.diffPollingHint")}
+                                </Text>
+                                <Text size="sm" mt="sm">
+                                    {t("modals.common.diffPollingWarning")}
+                                </Text>
+                            </HoverCard.Dropdown>
+                        </HoverCard>
+                    </Box>}
+                    checked={form.values.diffPolling}
+                    onChange={(e) => {
+                        form.setFieldValue("diffPolling", e.currentTarget.checked);
+                    }}
+                />
+            </Grid.Col>
         </Grid>
     );
 }
@@ -108,7 +134,7 @@ function DownloadPanel({ form, session }: { form: UseFormReturnType<FormValues>,
                         <span>{t("modals.daemon.startAddedTorrents")}</span>
                         <HoverCard width={280} shadow="md">
                             <HoverCard.Target>
-                                <Icon.Question />
+                                <Icon.InfoCircle />
                             </HoverCard.Target>
                             <HoverCard.Dropdown>
                                 <Text size="sm">
@@ -666,6 +692,7 @@ export function DaemonSettingsModal(props: ModalState) {
     const form = useForm<FormValues>({
         initialValues: {
             intervals: serverConfig.intervals,
+            diffPolling: serverConfig.diffPolling === true,
             session,
             interface: config.values.interface,
         },
@@ -684,6 +711,7 @@ export function DaemonSettingsModal(props: ModalState) {
 
     const onSave = useCallback(() => {
         serverConfig.intervals = { ...form.values.intervals };
+        serverConfig.diffPolling = form.values.diffPolling;
         config.values.interface = { ...config.values.interface, ...form.values.interface };
         config.cleanup();
         void config.save();

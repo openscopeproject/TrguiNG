@@ -265,7 +265,9 @@
             "saveInterfaceSettings": "Guardar ajustes de la interfaz",
             "selectInterfaceSettingsFile": "Seleccionar archivo de ajustes de la interfaz",
             "fileNotChosen": "No se ha elegido ningún archivo",
-            "unableToReadFile": "No se puede leer el archivo"
+            "unableToReadFile": "No se puede leer el archivo",
+            "diffPollingHint": "El sondeo basado en diferencias solicita solo los torrents actualizados en el último minuto (ids «recently-active») junto con los ids de los torrents eliminados en el último minuto, en lugar de la lista completa de torrents. Esto reduce el tamaño y el tráfico de las solicitudes, lo que importa en servidores con muchos torrents.",
+            "diffPollingWarning": "Advertencia: se sabe que el sondeo basado en diferencias tiene errores con servidores transmission anteriores a 4.0 (rpc-version < 17). Actívalo en tales servidores bajo tu propio riesgo."
         },
         "add": {
             "title": "Añadir torrent",
@@ -309,6 +311,7 @@
             "torrentDetails": "Detalles del torrent",
             "torrentsActive": "Torrents activos",
             "torrentsInactive": "Torrents (aplicación inactiva o minimizada)",
+            "diffPolling": "Sondeo basado en diferencias",
             "defaultDownloadFolder": "Carpeta de descarga predeterminada (ajuste del servidor)",
             "startAddedTorrents": "Iniciar los torrents añadidos",
             "startAddedTorrentsHint": "Este ajuste solo se aplica a los torrents añadidos mediante el directorio vigilado o por otros clientes que no especifican el parámetro de inicio. TrguiNG establece el parámetro de inicio según lo que elijas en el diálogo de añadir torrent/magnet.",
@@ -539,6 +542,7 @@
         "whenClosed": "Al cerrar",
         "trayHint": "Ocultar la ventana mantiene el frontend en ejecución: usa más RAM, pero la ventana se vuelve a abrir casi al instante. Cerrar la ventana apaga el webview; en este modo, volver a abrirla es más lento. Siempre puedes acceder a la ventana desde el icono de la bandeja del sistema.",
         "acceptInvalidCerts": "Aceptar certificados SSL no válidos",
+        "diffPolling": "Sondeo basado en diferencias",
         "on": "SÍ",
         "off": "NO",
         "addServer": "Añadir servidor",

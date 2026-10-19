@@ -264,7 +264,9 @@
             "saveInterfaceSettings": "Save interface settings",
             "selectInterfaceSettingsFile": "Select interface settings file",
             "fileNotChosen": "File not chosen",
-            "unableToReadFile": "Unable to read file"
+            "unableToReadFile": "Unable to read file",
+            "diffPollingHint": "Diff based polling requests only torrents updated in the last minute (\"recently-active\" ids) plus the ids of torrents removed in the last minute, instead of the full torrent list. This reduces request size and traffic, which matters for servers with many torrents.",
+            "diffPollingWarning": "Warning: diff polling is known to have bugs with transmission servers before 4.0 (rpc-version < 17). Enable it on such servers at your own risk."
         },
         "add": {
             "title": "Add torrent",
@@ -307,6 +309,7 @@
             "torrentDetails": "Torrent details",
             "torrentsActive": "Torrents active",
             "torrentsInactive": "Torrents inactive/minimized",
+            "diffPolling": "Diff based polling",
             "defaultDownloadFolder": "Default download folder (server setting)",
             "startAddedTorrents": "Start added torrents",
             "startAddedTorrentsHint": "This setting only applies to torrents added via the watch directory or by other clients that do not specify the start parameter. TrguiNG sets the start parameter based on your selection in the add torrent/magnet dialog.",
@@ -528,6 +531,7 @@
         "whenClosed": "When closed",
         "trayHint": "Hiding the window keeps frontend running, this uses more RAM but reopening the window is nearly instant. Closing the window shuts down the webview, in this mode reopening the window is slower. You can always access the window through the system tray icon.",
         "acceptInvalidCerts": "Accept invalid SSL certificates",
+        "diffPolling": "Diff based polling",
         "on": "ON",
         "off": "OFF",
         "addServer": "Add server",

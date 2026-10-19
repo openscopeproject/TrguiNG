@@ -18,7 +18,7 @@
 
 import { QueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import type { CachedFileTree } from "cachedfiletree";
-import { ConfigContext, ServerConfigContext } from "config";
+import { ConfigContext, isDiffPollingEnabled, ServerConfigContext } from "config";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { SessionInfo, TorrentActionMethodsType, TorrentAddParams, TransmissionClient } from "rpc/client";
 import { useTransmissionClient } from "rpc/client";
@@ -101,12 +101,49 @@ export function useTorrentList(enabled: boolean, fields: TorrentFieldsType[]) {
         refetchInterval,
         refetchIntervalInBackground: true,
         staleTime: 1000,
+        cacheTime: 5 * 60 * 1000,
         enabled,
         queryFn: useCallback(async () => {
-            const torrents = await client.getTorrents(fields);
+            const rpcVersion = client.sessionInfo["rpc-version"] as number ?? 0;
+            const prev = queryClient.getQueryData<Torrent[]>(TorrentKeys.listAll(serverConfig.name, fields));
+
+            // Diff polling fetches only torrents updated in the last minute
+            // ("recently-active" ids) plus the ids of torrents removed in the
+            // last minute, instead of the full torrent list. The first fetch
+            // (no cached list yet) must be a full fetch.
+            if (isDiffPollingEnabled(serverConfig.diffPolling, rpcVersion) && prev !== undefined) {
+                // The session id changes when the daemon restarts mid-request
+                // (409 retry): the diff response would then be merged against
+                // a stale base, so fall through to a full fetch instead.
+                const sessionId = client.headers["X-Transmission-Session-Id"];
+                const [changed, removed] = await client.getTorrents(fields, true);
+
+                if (sessionId === client.headers["X-Transmission-Session-Id"]) {
+                    if (changed.length === 0 && (removed?.length ?? 0) === 0) {
+                        return prev;
+                    }
+
+                    const processed = await Promise.all(changed.map(
+                        async (t: TorrentBase) => await processTorrent(t, false, prefixesRe, client)));
+
+                    const merged = new Map<number, Torrent>();
+                    const removedIds = new Set(removed ?? []);
+
+                    for (const t of prev) {
+                        if (!removedIds.has(t.id)) merged.set(t.id, t);
+                    }
+                    for (const t of processed) {
+                        merged.set(t.id, t);
+                    }
+
+                    return [...merged.values()];
+                }
+            }
+
+            const [torrents] = await client.getTorrents(fields);
             return await Promise.all(torrents.map(
                 async (t: TorrentBase) => await processTorrent(t, false, prefixesRe, client)));
-        }, [client, fields, prefixesRe]),
+        }, [client, fields, prefixesRe, serverConfig.name, serverConfig.diffPolling]),
     });
 }
 

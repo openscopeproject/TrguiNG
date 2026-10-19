@@ -51,6 +51,7 @@ export interface ServerConfig {
         torrentsMinimized: number,
         details: number,
     },
+    diffPolling: boolean,
 }
 
 export interface SortByConfig {
@@ -539,7 +540,15 @@ export const ServerConfigContext = React.createContext<ServerConfig>({
     expandedDirFilters: [],
     lastSaveDirs: [],
     intervals: { session: 0, torrents: 0, torrentsMinimized: 0, details: 0 },
+    diffPolling: false,
 });
+
+// Diff polling requires rpc-version 15+ (recently-active ids). Legacy configs
+// may hold string values from earlier revisions; anything but true is off.
+export function isDiffPollingEnabled(
+    diffPolling: boolean | undefined, rpcVersion: number): boolean {
+    return diffPolling === true && rpcVersion >= 15;
+}
 
 // Following functions are moved from trutil.ts to minimize dependencies
 

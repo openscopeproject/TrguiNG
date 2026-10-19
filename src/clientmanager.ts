@@ -18,6 +18,7 @@
 
 import type { ServerConfig, Config } from "./config";
 import { TransmissionClient } from "./rpc/client";
+import { queryClient } from "./queries";
 
 export class ClientManager {
     clients = new Map<string, TransmissionClient>();
@@ -32,6 +33,13 @@ export class ClientManager {
 
         const serverConfig = this.config.getServer(server) as ServerConfig;
         const client = new TransmissionClient(serverConfig.connection, toastNotifications, toastNotificationSound);
+        client.onSessionIdReset = () => {
+            // Drop all cached queries for this server so the next fetch is a
+            // full fetch, not a diff against stale data.
+            queryClient.removeQueries({
+                predicate: (query) => query.queryKey[0] === server,
+            });
+        };
 
         this.clients.set(server, client);
     }

@@ -81,6 +81,7 @@ export class TransmissionClient {
     sessionInfo: SessionInfo;
     insecure: boolean;
     ipsBatcher: Batcher<IpLookupResult, string>;
+    onSessionIdReset?: () => void;
 
     constructor(connection: ServerConnection, toastNotifications: boolean, toastNotificationSound: boolean, timeout = 15) {
         this.url = encodeURIComponent(connection.url);
@@ -141,6 +142,9 @@ export class TransmissionClient {
                 throw new ApiError(translate("rpc.missingSessionId"));
             }
             this.headers["X-Transmission-Session-Id"] = sid;
+            // A new session id means the daemon restarted / session expired;
+            // cached data for this server is stale.
+            this.onSessionIdReset?.();
 
             response = await fetch(
                 url, { method: "POST", redirect: "manual", headers: this.headers, body });
@@ -165,10 +169,17 @@ export class TransmissionClient {
         }
     }
 
-    async getTorrents(fields: TorrentFieldsType[]): Promise<TorrentBase[]> {
+    /**
+     * Fetches torrents. Returns `[torrents, removed]`. When `diff` is true,
+     * requests only torrents that changed since the last poll
+     * ("recently-active") and the ids of recently-removed torrents; `removed`
+     * is then the list of removed ids. When `diff` is false, `removed` is
+     * undefined. Diff mode is supported only by RPC protocol version 15+.
+     */
+    async getTorrents(fields: TorrentFieldsType[], diff = false): Promise<[TorrentBase[], number[] | undefined]> {
         const request = {
             method: "torrent-get",
-            arguments: { fields },
+            arguments: diff ? { fields, ids: "recently-active" } : { fields },
         };
 
         const response = await this._sendRpc(request);
@@ -177,7 +188,10 @@ export class TransmissionClient {
             throw new ApiError(translate("rpc.invalidTorrents"));
         }
 
-        return response.arguments.torrents as TorrentBase[];
+        return [
+            response.arguments.torrents as TorrentBase[],
+            diff ? response.arguments.removed as number[] : undefined,
+        ];
     }
 
     async getTorrentDetails(id: number): Promise<TorrentBase> {

@@ -263,7 +263,9 @@
             "saveInterfaceSettings": "保存界面设置",
             "selectInterfaceSettingsFile": "选择界面设置文件",
             "fileNotChosen": "未选择文件",
-            "unableToReadFile": "读取文件出错"
+            "unableToReadFile": "读取文件出错",
+            "diffPollingHint": "差异轮询只请求最近一分钟内发生变化的种子（\"recently-active\" id）以及最近一分钟内被移除种子的 id，而不是完整的种子列表。这可以减小请求大小和流量，对拥有大量种子的服务器尤为重要。",
+            "diffPollingWarning": "警告：已知差异轮询在 4.0 之前的 transmission 服务器（rpc-version < 17）上存在缺陷。在此类服务器上启用请自担风险。"
         },
         "add": {
             "title": "添加种子",
@@ -305,6 +307,7 @@
             "torrentDetails": "种子详情",
             "torrentsActive": "活动种子",
             "torrentsInactive": "非活动/最小化种子",
+            "diffPolling": "差异轮询",
             "defaultDownloadFolder": "默认下载文件夹 (服务器设置)",
             "startAddedTorrents": "自动开始添加的种子",
             "startAddedTorrentsHint": "此设置仅适用于通过监控目录或其他未指定开始参数的客户端添加的种子。TrguiNG 会根据您在添加种子/磁力链接对话框中的选择来设置开始参数。",
@@ -517,6 +520,7 @@
         "whenClosed": "关闭时",
         "trayHint": "隐藏窗口会保持前端运行，这会占用更多内存，但重新打开窗口几乎是瞬间的。关闭窗口会关闭 webview，这种模式下重新打开窗口较慢。您始终可以通过系统托盘图标访问窗口。",
         "acceptInvalidCerts": "允许无效的 SSL 证书",
+        "diffPolling": "差异轮询",
         "on": "开启",
         "off": "关闭",
         "addServer": "添加服务器",
