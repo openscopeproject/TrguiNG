@@ -30,7 +30,7 @@ import { Anchor, Box, Flex, Container, Group, Table, Tabs, TextInput, LoadingOve
 import * as Icon from "react-bootstrap-icons";
 import classes from "./details.module.css";
 import { CachedFileTree } from "cachedfiletree";
-import { useFileTree, useMutateTorrent, useSessionStats, useTorrentDetails } from "queries";
+import { refreshFileTree, useFileTree, useMutateTorrent, useSessionStats, useTorrentDetails } from "queries";
 import { ConfigContext } from "config";
 import { useResizeObserver } from "@mantine/hooks";
 import { MemoSectionsContextMenu, getSectionsMap } from "./sectionscontextmenu";
@@ -349,10 +349,25 @@ function FileTreePane(props: { torrent: Torrent }) {
     const onCheckboxChange = useUnwantedFiles(fileTree, true);
     const updateUnwanted = useCallback((entryPath: string, state: boolean) => {
         onCheckboxChange(entryPath, state);
-        mutate({
-            torrentIds: [props.torrent.id],
-            fields: { [state ? "files-wanted" : "files-unwanted"]: fileTree.getChildFilesIndexes(entryPath) },
-        });
+        mutate(
+            {
+                torrentIds: [props.torrent.id],
+                fields: { [state ? "files-wanted" : "files-unwanted"]: fileTree.getChildFilesIndexes(entryPath) },
+            },
+            {
+                // stop the spinner as soon as the request succeeds; the optimistically
+                // set want is kept until the daemon reports it
+                onSuccess: () => {
+                    fileTree.clearWantedUpdating(entryPath);
+                    refreshFileTree("filetree");
+                },
+                // the optimistic want sticks, so restore the previous state on failure
+                onError: () => {
+                    fileTree.setWanted(entryPath, !state, false);
+                    refreshFileTree("filetree");
+                },
+            },
+        );
     }, [fileTree, mutate, onCheckboxChange, props.torrent.id]);
 
     return <FileTreeTable
