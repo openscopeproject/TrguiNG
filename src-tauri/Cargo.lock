@@ -2628,7 +2628,7 @@ dependencies = [
 [[package]]
 name = "lava_torrent"
 version = "0.11.1"
-source = "git+https://github.com/openscopeproject/lava_torrent?branch=patches#1ce05d0f9ef32127bfcc378d98fa09dbf3b684e8"
+source = "git+https://github.com/openscopeproject/lava_torrent?branch=patches#2e34e7cc7916a8cff213bcdf95304c1e7ff90cb0"
 dependencies = [
  "conv",
  "itertools 0.10.5",

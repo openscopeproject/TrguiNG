@@ -64,18 +64,25 @@ pub async fn read_file(app: tauri::AppHandle, path: String) -> Result<TorrentRea
         }
     }
 
-    let read_result = tokio::fs::read(path.clone()).await;
-    if read_result.is_err() {
-        return Err(i18n::text(&app, "native.errors.readFile").replace("{{path}}", &path));
-    }
+    let content = match tokio::fs::read(path.clone()).await {
+        Ok(content) => content,
+        Err(_) => {
+            return Err(i18n::text(&app, "native.errors.readFile").replace("{{path}}", &path));
+        }
+    };
 
-    match Torrent::read_from_bytes(&read_result.as_ref().unwrap()[..]) {
+    match Torrent::read_from_bytes(&content[..]) {
         Err(e) => {
             println!("Failed to parse torrent {:?}", e.to_string());
             Err(i18n::text(&app, "native.errors.parseTorrent").replace("{{path}}", &path))
         }
         Ok(torrent) => {
-            let b64 = b64engine.encode(read_result.unwrap());
+            // the daemon's hashString is SHA1 of the raw info dict bytes
+            let hash = Torrent::info_hash_from_bytes(&content).map_err(|_| {
+                i18n::text(&app, "native.errors.parseTorrent").replace("{{path}}", &path)
+            })?;
+
+            let b64 = b64engine.encode(&content);
             let mut trackers = vec![];
 
             if let Some(announce_list) = torrent.announce_list.as_ref() {
@@ -94,7 +101,7 @@ pub async fn read_file(app: tauri::AppHandle, path: String) -> Result<TorrentRea
                 metadata: b64,
                 name: torrent.name.clone(),
                 length: torrent.length,
-                hash: torrent.info_hash(),
+                hash,
                 files: torrent.files.map(|v| {
                     v.into_iter()
                         .map(|f| TorrentFileEntry {
