@@ -26,9 +26,10 @@ translation-resource and i18next imports so the startup loader remains small.
 - Preserve key names, nesting and interpolation placeholders such as `{{name}}`
   and `{{count}}`. Translate the surrounding text rather than the placeholders.
 - Use complete messages rather than fragments that depend on English word order.
-- Use i18next JSON v4 plural suffixes for the target language, with `count` supplied
-  by the caller. For example, English has `_one` and `_other`; Russian also uses
-  `_few` and `_many`. Keep each form's placeholders intact.
+- Use the suffixes for the target language's cardinal categories from
+  `Intl.PluralRules`, with `count` supplied by the caller. For example, English uses
+  `_one` and `_other`, and Spanish also uses `_many`. Keep each form's placeholders
+  intact.
 - Keep protocol values, paths, user input and daemon diagnostics unchanged.
 
 For Auto, browser language preferences are checked in order. Each preference is
