@@ -1,0 +1,10 @@
+[package]
+name = "trguing-native"
+version = "0.1.0"
+edition = "2021"
+description = "Native eframe build of the TrguiNG egui port"
+
+[dependencies]
+trguing-core = { path = "../trguing-core" }
+eframe = { workspace = true }
+egui = { workspace = true }

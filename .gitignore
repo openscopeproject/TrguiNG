@@ -8,3 +8,5 @@ tests/manual.torrent
 src/build
 .DS_Store
 *.mmdb
+egui/target
+egui/trguing-web/pkg

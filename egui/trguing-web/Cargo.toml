@@ -1,0 +1,29 @@
+[package]
+name = "trguing-web"
+version = "0.1.0"
+edition = "2021"
+description = "Web (WASM) build of the TrguiNG egui port, served via TRANSMISSION_WEB_HOME"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+trguing-core = { path = "../trguing-core" }
+# Direct dep (not the workspace entry): the native build keeps eframe's
+# defaults, this one drops accesskit/wgpu and uses the glow WebGL painter.
+eframe = { version = "0.38", default-features = false, features = [
+    "glow",
+    "default_fonts",
+]}
+egui = { workspace = true }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+js-sys = { workspace = true }
+web-sys = { workspace = true, features = [
+    "Document",
+    "HtmlCanvasElement",
+    "Location",
+    "Window",
+    "Storage",
+]}
+gloo-timers = { version = "0.3", features = ["futures"] }
