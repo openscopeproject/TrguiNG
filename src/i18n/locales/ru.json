@@ -16,7 +16,7 @@
         "altSpeedOn": "Включить альтернативное ограничение скорости (F8)",
         "altSpeedOff": "Выключить альтернативное ограничение скорости (F8)",
         "searchPlaceholder": "поиск ({{hotkey}} + f)",
-        "searchHint": "искать по имени, пути:путь или метке:метка",
+        "searchHint": "Поиск по имени, пути (path:путь) или метке (label:метка)",
         "clearSearch": "Очистить",
         "layoutMenu": "Макет",
         "changeLayout": "Изменить макет",
@@ -42,6 +42,7 @@
     "statusbar": {
         "showGlobalSpeeds": "Показывать глобальные скорости",
         "notConnected": "<не подключено>",
+        "connection": "{{version}} на {{hostname}}",
         "free": "Своб: {{size}}",
         "total": "Всего: {{size}}",
         "selected": "Выбрано: {{size}}, готово {{done}}, осталось {{left}}",
@@ -59,7 +60,7 @@
     },
     "filters": {
         "sections": {
-            "Status": "Статус",
+            "Status": "Состояние",
             "Directories": "Папки",
             "Labels": "Метки",
             "Trackers": "Трекеры"
@@ -77,9 +78,10 @@
             "Magnetizing": "Поиск метаданных"
         },
         "noLabels": "<Без меток>",
-        "statusFiltersSubmenu": "Фильтры статуса",
+        "statusFiltersSubmenu": "Фильтры по состоянию",
         "compactDirectories": "Компактный вид папок",
-        "recursiveDirectories": "Рекурсивный вид папок"
+        "recursiveDirectories": "Рекурсивный вид папок",
+        "showSizes": "Показывать размер группы"
     },
     "tables": {
         "rename": "Переименовать (F2)",
@@ -126,16 +128,34 @@
             "from": "Откуда",
             "connection": "Соединение",
             "protocol": "Протокол",
-            "status": "Статус",
-            "country": "Страна"
+            "status": "Состояние",
+            "country": "Страна",
+            "values": {
+                "yes": "Да",
+                "no": "Нет",
+                "incoming": "входящее",
+                "outgoing": "исходящее",
+                "optimistic": "пробная отдача",
+                "downloading": "загрузка от пира",
+                "canDownload": "возможна загрузка от пира",
+                "uploading": "отдача пиру",
+                "canUpload": "возможна отдача пиру",
+                "notInterested": "клиент не заинтересован",
+                "peerNotInterested": "пир не заинтересован"
+            }
         },
         "trackers": {
             "announce_url": "URL анонса",
-            "status": "Статус",
+            "status": "Состояние",
             "next_update": "След. обновление",
             "seeds": "Сиды",
             "peers": "Пиры",
-            "downloads": "Загрузки"
+            "downloads": "Загрузки",
+            "states": {
+                "updating": "Обновляется",
+                "working": "Работает"
+            },
+            "noTrackers": "<Нет трекера>"
         }
     },
     "torrents": {
@@ -151,14 +171,15 @@
             "percentDone": "Готово",
             "rateDownload": "Скор. загр.",
             "rateUpload": "Скор. отд.",
-            "status": "Статус",
+            "status": "Состояние",
             "addedDate": "Добавлен",
             "peersSendingToUs": "Сиды",
             "peersGettingFromUs": "Пиры",
             "eta": "Осталось времени",
             "uploadRatio": "Коэффициент",
+            "uploadRatioProgress": "Коэффициент (шкала)",
             "tracker": "Трекер",
-            "trackerStatus": "Статус трекера",
+            "trackerStatus": "Состояние трекера",
             "trackerDownloads": "Загрузок трекера",
             "error": "Ошибка",
             "doneDate": "Завершен",
@@ -177,6 +198,7 @@
         },
         "status": {
             "Stopped": "Остановлен",
+            "Waiting": "Ожидание",
             "Verifying": "Проверка",
             "Downloading": "Загрузка",
             "Seeding": "Раздача",
@@ -229,15 +251,22 @@
         "common": {
             "save": "Сохранить",
             "cancel": "Отмена",
+            "close": "Закрыть",
             "browse": "Обзор",
             "selectDirectory": "Выберите папку",
+            "directoryHistory": "История папок",
             "removePath": "Удалить путь",
             "emptyPath": "<пусто>",
             "noTorrentSelected": "Торрент не выбран",
             "moreNames_one": "... и еще {{count}}",
             "moreNames_few": "... и еще {{count}}",
             "moreNames_many": "... и еще {{count}}",
-            "moreNames_other": "... и еще {{count}}"
+            "moreNames_other": "... и еще {{count}}",
+            "torrentFile": "Торрент-файлы",
+            "saveInterfaceSettings": "Сохранить настройки интерфейса",
+            "selectInterfaceSettingsFile": "Выберите файл настроек интерфейса",
+            "fileNotChosen": "Файл не выбран",
+            "unableToReadFile": "Не удалось прочитать файл"
         },
         "add": {
             "title": "Добавить торрент",
@@ -245,24 +274,35 @@
             "downloadDirectory": "Папка для загрузки",
             "labels": "Метки",
             "startTorrent": "Запустить торрент",
+            "sequential": "Загружать по порядку",
             "switchServer": "Переключить сервер",
             "link": "Ссылка",
+            "magnetLinks": "Magnet-ссылки, по одной на строку",
             "add": "Добавить",
             "addTrackers": "Добавить трекеры",
             "cancel": "Отмена",
             "torrentAlreadyExists": "Торрент уже существует",
-            "markAllWanted": "Отметить все для загрузки",
-            "markAllUnwanted": "Отметить все 'не загружать'",
+            "markAllWanted": "Выбрать все файлы для загрузки",
+            "markAllUnwanted": "Отменить выбор всех файлов для загрузки",
             "allWanted": "Все",
-            "noneWanted": "Ничего",
+            "noneWanted": "Отменить выбор",
             "selectTorrentFileDialog": "Выберите торрент-файл",
+            "fullScreen": "Во весь экран",
+            "exitFullScreen": "Выйти из полноэкранного режима",
             "notifications": {
                 "torrentAlreadyExists": "Торрент уже существует",
                 "torrentAdded": "Торрент добавлен",
                 "errorAddingTorrent": "Ошибка добавления торрента",
                 "trackersUpdated": "Трекеры обновлены",
                 "errorReadingTorrent": "Ошибка чтения торрента",
-                "errorReadingFile": "Ошибка чтения файла"
+                "errorReadingFile": "Ошибка чтения файла",
+                "errorAddingTrackers": "Ошибка добавления трекеров",
+                "errorRenamingTorrent": "Ошибка переименования торрента",
+                "processingMagnetLinks": "Обработка magnet-ссылок ({{current}}/{{total}})",
+                "processedMagnetLinks_one": "Обработана {{count}} magnet-ссылка",
+                "processedMagnetLinks_few": "Обработано {{count}} magnet-ссылки",
+                "processedMagnetLinks_many": "Обработано {{count}} magnet-ссылок",
+                "processedMagnetLinks_other": "Обработано {{count}} magnet-ссылки"
             }
         },
         "daemon": {
@@ -283,12 +323,12 @@
             "diskCacheSize": "Размер дискового кэша",
             "mb": "МБ",
             "incomingPort": "Входящий порт:",
-            "testPortHint": "Проверяет текущий настроенный порт. Если вы внесли изменения, сохраните их перед проверкой.",
+            "testPortHint": "Проверяется порт, указанный на сервере. Если вы изменили порт, сохраните настройки перед проверкой.",
             "testPort": "Тест порта",
             "portOpen": "Порт открыт",
             "portUnreachable": "Порт недоступен",
             "apiError": "Ошибка API",
-            "randomPort": "Случайный порт при запуске демона",
+            "randomPort": "Использовать случайный порт при запуске Transmission",
             "upnp": "Включить переадресацию портов UPnP",
             "encryption": "Шифрование:",
             "encryptionOptions": {
@@ -306,6 +346,7 @@
             "blocklistEntries_one": "Список блокировок содержит {{count}} запись",
             "blocklistEntries_few": "Список блокировок содержит {{count}} записи",
             "blocklistEntries_many": "Список блокировок содержит {{count}} записей",
+            "blocklistEntries_other": "Список блокировок содержит {{count}} записи",
             "updateBlocklistHint": "Загружает текущий настроенный список блокировок. Если вы внесли изменения, сохраните их перед обновлением.",
             "updateBlocklist": "Обновить список блокировок",
             "update": "Обновить",
@@ -324,13 +365,13 @@
             "alternate": "Альтернативный",
             "maxDownloadSpeed": "Максимальная скорость загрузки (КБ/с):",
             "maxUploadSpeed": "Максимальная скорость отдачи (КБ/с):",
-            "useAltSpeed": "Использовать альтернативные настройки скорости",
-            "autoAltSpeed": "Применять альтернативные настройки автоматически",
+            "useAltSpeed": "Использовать альтернативные скорости",
+            "autoAltSpeed": "Переключать скорости по расписанию",
             "from": "С:",
             "to": "по:",
             "downloadQueueSize": "Размер очереди загрузки",
             "seedQueueSize": "Размер очереди раздачи",
-            "queueStalled": "Считать торренты зависшими при простое",
+            "queueStalled": "Считать торренты зависшими при простое более",
             "registerMagnet": "Зарегистрировать обработчик magnet-ссылок",
             "register": "Зарегистрировать",
             "unregister": "Удалить регистрацию",
@@ -348,7 +389,8 @@
                 "interface": "Интерфейс",
                 "magnetLinks": "Magnet-ссылки"
             },
-            "language": "Язык"
+            "language": "Язык",
+            "sequentialDownload": "Загружать части торрента по порядку"
         }
     },
     "createTorrent": {
@@ -368,6 +410,7 @@
         "fileSummary_one": "{{count}} файл, {{size}}, {{pieces}}",
         "fileSummary_few": "{{count}} файла, {{size}}, {{pieces}}",
         "fileSummary_many": "{{count}} файлов, {{size}}, {{pieces}}",
+        "fileSummary_other": "{{count}} файла, {{size}}, {{pieces}}",
         "hashing": "Хеширование, готово {{done}} из {{total}}",
         "infohash": "Инфохеш торрента: {{hash}}",
         "generate": "Создать",
@@ -380,11 +423,12 @@
         },
         "errors": {
             "calculateSizes": "Не удалось вычислить размеры файлов",
-            "notFound": "Запрос создания торрента не найден на бэкенде"
+            "notFound": "Задание на создание торрента не найдено"
         },
         "pieceCount_one": "{{count}} часть",
         "pieceCount_few": "{{count}} части",
-        "pieceCount_many": "{{count}} частей"
+        "pieceCount_many": "{{count}} частей",
+        "pieceCount_other": "{{count}} части"
     },
     "details": {
         "downloadBar": {
@@ -418,12 +462,16 @@
             "cumulative": "За все время"
         },
         "transfer": {
-            "status": "Статус:",
+            "status": "Состояние:",
             "error": "Ошибка:",
             "remaining": "Осталось:",
             "downloaded": "Загружено:",
             "uploaded": "Отдано:",
             "wasted": "Загружено зря:",
+            "wastedValue_one": "{{size}} ({{count}} ошибка хеша)",
+            "wastedValue_few": "{{size}} ({{count}} ошибки хеша)",
+            "wastedValue_many": "{{size}} ({{count}} ошибок хеша)",
+            "wastedValue_other": "{{size}} ({{count}} ошибки хеша)",
             "downloadSpeed": "Скорость загрузки:",
             "downloadSpeedAverage": "{{speed}} (средняя: {{average}})",
             "uploadSpeed": "Скорость отдачи:",
@@ -441,7 +489,7 @@
             "peersOf_few": "{{count}} из {{total}} подключено",
             "peersOf_many": "{{count}} из {{total}} подключено",
             "peersOf_other": "{{count}} из {{total}} подключено",
-            "maxPeers": "Макс. пиров:",
+            "maxPeers": "Лимит пиров:",
             "tracker": "Трекер:",
             "trackerUpdateOn": "Обновление трекера:",
             "lastActive": "Последняя активность:"
@@ -449,6 +497,7 @@
         "torrent": {
             "fullPath": "Полный путь:",
             "created": "Создан:",
+            "createdBy": " by {{creator}}",
             "totalSize": "Общий размер:",
             "totalSizeValue": "{{size}} ({{done}} готово)",
             "pieces": "Части:",
@@ -481,10 +530,10 @@
         },
         "language": "Язык",
         "serverNamesUnique": "Имена серверов должны быть уникальными",
-        "onlyHttp": "Поддерживаются только http/https URL",
+        "onlyHttp": "Поддерживаются только адреса HTTP и HTTPS",
         "invalidUrl": "Неверный URL",
         "name": "Имя",
-        "rpcUrl": "RPC URL сервера",
+        "rpcUrl": "Адрес RPC сервера",
         "username": "Имя пользователя",
         "password": "Пароль",
         "pathMappings": "Сопоставления путей в формате \"удаленный=локальный\", одно на строку",
@@ -493,14 +542,24 @@
         "playSound": "Воспроизводить звук",
         "launchOnStartup": "Запускать при старте системы",
         "associateApp": "Ассоциировать приложение",
-        "torrentFiles": ".torrent файлы",
-        "magnetLinks": "magnet ссылки",
+        "torrentFiles": "Файлы .torrent",
+        "magnetLinks": "Magnet-ссылки",
         "showTrayIcon": "Показывать значок в трее",
         "restartRequired": "(требуется перезапуск)",
         "whenMinimized": "При сворачивании",
         "whenClosed": "При закрытии",
-        "trayHint": "Скрытие окна оставляет фронтенд работающим, это использует больше ОЗУ, но открытие окна почти мгновенное. Закрытие окна выключает веб-просмотр, в этом режиме открытие окна медленнее. Вы всегда можете получить доступ к окну через значок в системном трее.",
-        "configureServers": "Настроить серверы"
+        "trayHint": "Скрытое окно занимает больше памяти, зато открывается почти мгновенно. При закрытии окна память освобождается, и повторное открытие занимает больше времени. Чтобы открыть окно, нажмите значок в трее.",
+        "acceptInvalidCerts": "Принимать недействительные SSL-сертификаты",
+        "on": "Вкл",
+        "off": "Выкл",
+        "addServer": "Добавить сервер",
+        "removeServer": "Удалить сервер",
+        "moveServerUp": "Переместить сервер вверх",
+        "moveServerDown": "Переместить сервер вниз",
+        "configureServers": "Настроить серверы",
+        "newServer": "Новый сервер",
+        "invalidInterfaceSettings": "Файл не содержит корректных настроек интерфейса TrguiNG",
+        "newerInterfaceSettings": "Настройки сохранены в более новой версии TrguiNG. Безопасный импорт невозможен."
     },
     "interface": {
         "auto": "Авто",
@@ -539,15 +598,21 @@
         "preconfiguredLabelsHint": "Эти метки всегда будут присутствовать в списке предложений и фильтрах, даже если нет торрентов с ними.",
         "removeTorrentDialogDeleteDataOption": "Опция удаления данных в диалоге удаления торрента",
         "ignoredTrackerPrefixes": "Игнорируемые префиксы трекеров",
-        "ignoredTrackerPrefixesHint": "Если поддомен трекера выглядит как одна из этих строк + (опционально) цифры, он будет опущен. Это влияет на группировку в фильтрах и отображение в столбцах таблицы. Вы можете использовать regex для более сложной фильтрации, список будет объединен через \"|\".",
+        "ignoredTrackerPrefixesHint": "При группировке трекеров и отображении их в таблице пропускаются поддомены, совпадающие с одним из префиксов, в том числе с цифрами на конце. Можно использовать регулярные выражения. Элементы списка объединяются через «|».",
         "defaultTrackerList": "Список трекеров по умолчанию",
-        "invalidRegex": "Неверный regex",
-        "autoLanguage": "Авто ({{language}})"
+        "invalidRegex": "Неверное регулярное выражение",
+        "defaultFont": "По умолчанию",
+        "reset": "Сбросить",
+        "autoLanguage": "Авто ({{language}})",
+        "timeFormats": {
+            "12h": "12-часовой",
+            "24h": "24-часовой"
+        }
     },
     "server": {
         "error": {
             "loadSession": "Не удалось загрузить сессию",
-            "notDaemon": "Сервер не похож на transmission daemon",
+            "notDaemon": "По этому адресу не обнаружена служба Transmission",
             "versionRequired": "Требуется Transmission версии 2.40 или выше."
         }
     },
@@ -586,7 +651,7 @@
         "maxUploadSpeed": "Максимальная скорость отдачи",
         "peerLimit": "Лимит пиров",
         "seedRatio": "Коэффициент отдачи",
-        "stopSeedingWhenInactiveFor": "Прекратить раздачу, если не активен",
+        "stopSeedingWhenInactiveFor": "Прекратить раздачу при простое более",
         "minutes": "минут"
     },
     "editTrackers": {
@@ -605,7 +670,9 @@
         "ipGeolocation": "IP геолокация от DB-IP",
         "poweredBy": "работает на",
         "original": "Оригинал",
-        "localization": "Локализация"
+        "localization": "Локализация",
+        "unknown": "Неизвестно",
+        "frontendDescription": "{{browser}} ({{engine}}) на {{os}}"
     },
     "units": {
         "days": "д",
@@ -614,5 +681,41 @@
         "seconds": "с",
         "now": "сейчас",
         "ago": "назад"
+    },
+    "rpc": {
+        "missingSessionId": "В ответе HTTP 409 нет заголовка с идентификатором сессии",
+        "redirect": "Сервер перенаправляет запрос",
+        "networkError": "Ошибка сети",
+        "httpError": "Сервер вернул ошибку {{status}} ({{statusText}})",
+        "invalidTorrents": "Некорректный ответ на запрос torrent-get",
+        "invalidSession": "Некорректный ответ на запрос session-get",
+        "torrentNotFound": "Торрент с ID {{id}} не найден",
+        "noTorrent": "Торрент не найден"
+    },
+    "native": {
+        "show": "Показать",
+        "edit": "Правка",
+        "view": "Вид",
+        "window": "Окно",
+        "selectAll": "Выбрать все",
+        "cut": "Вырезать",
+        "copy": "Копировать",
+        "paste": "Вставить",
+        "fullScreen": "Во весь экран",
+        "downloadComplete": "Загрузка завершена",
+        "windowTitle": "Transmission GUI",
+        "serverWindowTitle": "{{title}} - {{server}} ({{speeds}})",
+        "errors": {
+            "readFile": "Не удалось прочитать файл «{{path}}»",
+            "fileTooLarge": "Файл слишком большой",
+            "parseTorrent": "Не удалось разобрать торрент-файл «{{path}}»",
+            "invalidWindow": "Неверный идентификатор окна",
+            "writeFile": "Не удалось записать файл: {{error}}",
+            "loadFile": "Не удалось прочитать файл: {{error}}",
+            "notAvailable": "Эта функция доступна только в настольной версии TrguiNG"
+        },
+        "hide": "Скрыть",
+        "quit": "Выйти",
+        "minimize": "Свернуть"
     }
 }
