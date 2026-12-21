@@ -229,7 +229,11 @@ export default function CreateTorrentForm({ colorScheme, defaultTrackers }: Crea
             }],
         }).then((path) => {
             if (path != null) {
-                invoke("save_create_torrent", { path }).then(() => {
+                const isSourcePath = navigator.platform.startsWith("Win") || navigator.platform.startsWith("Mac")
+                    ? path.toLowerCase() === form.values.path.toLowerCase()
+                    : path === form.values.path;
+                const savePath = isSourcePath ? `${path}.torrent` : path;
+                invoke("save_create_torrent", { path: savePath }).then(() => {
                     setState({ state: "idle", error: "", hash: "" });
                 }).catch((error) => {
                     setState({ state: "error", error, hash: "" });
