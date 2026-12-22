@@ -28,7 +28,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useState } from "re
 import type { ModalState } from "./common";
 import { SaveCancelModal } from "./common";
 import * as Icon from "react-bootstrap-icons";
-import type { UseFormReturnType } from "@mantine/form";
+import type { FormRulesRecord, UseFormReturnType } from "@mantine/form";
 import { useForm } from "@mantine/form";
 import { UAParser } from "ua-parser-js";
 import type { InterfaceFormValues } from "./interfacepanel";
@@ -47,6 +47,37 @@ interface FormValues extends InterfaceFormValues {
         onClose: WindowCloseOption,
     },
 }
+
+// Module-level so `rules` keeps a stable identity across renders: @mantine/form
+// memoizes setFieldValue/validate/isValid with `rules` as a dependency, so an
+// inline object here would make them new every render and re-trigger effects
+// that depend on them (see the theme sync in InterfaceSettigsPanel).
+const formValidation: FormRulesRecord<FormValues> = {
+    servers: {
+        name: (value, values, path) => {
+            let found = false;
+            values.servers.forEach((server, i) => {
+                if (`servers.${i}.name` !== path && value === server.name) {
+                    found = true;
+                }
+            });
+            return found ? "settings.serverNamesUnique" : null;
+        },
+        connection: {
+            url: (value) => {
+                try {
+                    const url = new URL(value);
+                    if (!["http:", "https:"].includes(url.protocol)) {
+                        return "settings.onlyHttp";
+                    }
+                } catch {
+                    return "settings.invalidUrl";
+                }
+                return null;
+            },
+        },
+    },
+};
 
 interface ServerListPanelProps {
     form: UseFormReturnType<FormValues>,
@@ -363,32 +394,7 @@ export function AppSettingsModal(props: AppSettingsModalProps) {
             app: { ...config.values.app },
             interface: { ...config.values.interface },
         },
-        validate: {
-            servers: {
-                name: (value, values, path) => {
-                    let found = false;
-                    values.servers.forEach((server, i) => {
-                        if (`servers.${i}.name` !== path && value === server.name) {
-                            found = true;
-                        }
-                    });
-                    return found ? "settings.serverNamesUnique" : null;
-                },
-                connection: {
-                    url: (value) => {
-                        try {
-                            const url = new URL(value);
-                            if (!["http:", "https:"].includes(url.protocol)) {
-                                return "settings.onlyHttp";
-                            }
-                        } catch {
-                            return "settings.invalidUrl";
-                        }
-                        return null;
-                    },
-                },
-            },
-        },
+        validate: formValidation,
         validateInputOnChange: true,
     });
 
@@ -428,7 +434,7 @@ export function AppSettingsModal(props: AppSettingsModalProps) {
             title={t("settings.title")}
         >
             <form>
-                <Tabs mih="33rem" defaultValue="servers">
+                <Tabs mih="33rem" defaultValue="servers" keepMounted={false}>
                     <Tabs.List>
                         <Tabs.Tab value="servers" p="lg">{t("settings.tabs.servers")}</Tabs.Tab>
                         <Tabs.Tab value="integrations" p="lg">{t("settings.tabs.integrations")}</Tabs.Tab>

@@ -92,8 +92,10 @@ export function InterfaceSettigsPanel<V extends InterfaceFormValues>(props: { fo
     const { setFieldValue, setFieldError, clearFieldError } = props.form as unknown as UseFormReturnType<InterfaceFormValues>;
 
     useEffect(() => {
-        setFieldValue("interface.theme", colorScheme);
-    }, [setFieldValue, colorScheme]);
+        if (props.form.values.interface.theme !== colorScheme) {
+            setFieldValue("interface.theme", colorScheme);
+        }
+    }, [setFieldValue, colorScheme, props.form.values.interface.theme]);
 
     const setTextColor = useCallback((color: ColorSetting | undefined) => {
         const newStyle = { dark: { ...style.dark }, light: { ...style.light }, font: style.font };
