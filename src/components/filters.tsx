@@ -487,7 +487,7 @@ export const Filters = React.memo(function Filters({ torrents, currentFilters, s
         });
         return counts;
     }, [torrents]);
-    
+
     const [sections, setSections] = useReducer(
         (_: SectionsVisibility<FilterSectionName>, sections: SectionsVisibility<FilterSectionName>) => {
             setCurrentFilters({ verb: "set", filter: { id: "", filter: DefaultFilter } });
@@ -683,7 +683,12 @@ export const Filters = React.memo(function Filters({ torrents, currentFilters, s
                     />)}
             </div>}
             {sections[sectionsMap.Errors].visible && <div style={{ order: sectionsMap.Errors }}>
-                <Divider mx="sm" mt="md" label={t("filters.sections.Errors")} labelPosition="center" />
+                <Divider
+                    mx="sm"
+                    mt="md"
+                    label={t("filters.sections.Errors")}
+                    labelPosition="center"
+                />
                 {Object.keys(errors).sort().map((error) =>
                     <FilterRow
                         key={`error-${error}`}
@@ -696,7 +701,7 @@ export const Filters = React.memo(function Filters({ torrents, currentFilters, s
                         showSizes={showSizes}
                     />)}
             </div>}
-            
+
         </Flex>
     );
 });
