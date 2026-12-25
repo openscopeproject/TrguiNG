@@ -63,7 +63,8 @@
             "Status": "Estado",
             "Directories": "Directorios",
             "Labels": "Etiquetas",
-            "Trackers": "Trackers"
+            "Trackers": "Trackers",
+            "Errors": "Errores"
         },
         "status": {
             "All Torrents": "Todos los torrents",
