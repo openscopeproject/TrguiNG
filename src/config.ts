@@ -71,7 +71,7 @@ export type TableName = typeof TableNames[number];
 
 export type SplitType = "vertical" | "horizontal";
 
-const FilterSections = ["Status", "Directories", "Labels", "Trackers"] as const;
+const FilterSections = ["Status", "Directories", "Labels", "Trackers", "Errors"] as const;
 export type FilterSectionName = typeof FilterSections[number];
 
 const StatusFilters = [
