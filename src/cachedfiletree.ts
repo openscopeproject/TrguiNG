@@ -18,6 +18,7 @@
 
 import { fileSystemSafeName, chainedIterables } from "trutil";
 import type { Torrent, TorrentBase, TorrentFile } from "./rpc/torrent";
+import { getTorrentRootName } from "./rpc/torrent";
 import type { PriorityNumberType } from "rpc/transmission";
 
 interface Entry {
@@ -158,11 +159,12 @@ export class CachedFileTree {
             };
         });
 
-        const safeName = fileSystemSafeName(torrent.name);
+        // paths in a torrent file do not include the top level directory
+        const rootName = fromFile ? fileSystemSafeName(torrent.name) : getTorrentRootName(torrent);
 
         if (this.files.length > 1
-            || (this.files.length > 0 && this.files[0].fullpath.startsWith(safeName + "/"))) {
-            this.tree.fullpath = safeName;
+            || (this.files.length > 0 && this.files[0].fullpath.startsWith(rootName + "/"))) {
+            this.tree.fullpath = rootName;
         }
 
         const filePathIndex: Array<[string, number]> = this.files

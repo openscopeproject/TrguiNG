@@ -23,7 +23,7 @@ import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { SessionInfo, TorrentActionMethodsType, TorrentAddParams, TransmissionClient } from "rpc/client";
 import { useTransmissionClient } from "rpc/client";
 import type { Torrent, TorrentBase } from "rpc/torrent";
-import { processTorrent } from "rpc/torrent";
+import { getTorrentRootName, processTorrent } from "rpc/torrent";
 import type { TorrentMutableFieldsType, TorrentFieldsType, TorrentAllFieldsType } from "rpc/transmission";
 const { TAURI, appWindow } = await import(/* webpackChunkName: "taurishim" */"taurishim");
 
@@ -227,7 +227,8 @@ export function useMutateTorrent() {
 export interface TorrentPathMutationVariables {
     client?: TransmissionClient,
     torrentId: number,
-    path: string,
+    // top level file or directory of the torrent if not set
+    path?: string,
     name: string,
 }
 
@@ -237,10 +238,12 @@ export function useMutateTorrentPath() {
 
     return useMutation({
         mutationFn: async ({ client: queryClient, torrentId, path, name }: TorrentPathMutationVariables) => {
-            await (queryClient ?? client).torrentRenamePath(torrentId, path, name);
+            const rpcClient = queryClient ?? client;
+            const oldPath = path ?? getTorrentRootName(await rpcClient.getTorrentDetails(torrentId));
+            if (oldPath !== name) await rpcClient.torrentRenamePath(torrentId, oldPath, name);
         },
         onSuccess: (_, { torrentId, path, name }: TorrentPathMutationVariables) => {
-            if (path.includes("/")) {
+            if (path?.includes("/") === true) {
                 void queryClient.invalidateQueries(TorrentKeys.details(serverConfig.name, torrentId));
             } else {
                 updateCachedTorrentFields(serverConfig.name, [torrentId], { name });
