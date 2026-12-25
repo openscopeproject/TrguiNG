@@ -633,7 +633,7 @@
         "addDefaultList": "添加默认列表"
     },
     "version": {
-        "remoteInterfaceFor": "",
+        "remoteInterfaceFor": "Remote interface for",
         "torrentDaemon": "WebUI",
         "version": "版本",
         "frontend": "前端",
