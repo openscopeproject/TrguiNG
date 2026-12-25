@@ -485,8 +485,15 @@ export const Filters = React.memo(function Filters({ torrents, currentFilters, s
                 counts[torrent.cachedError].size += torrent.sizeWhenDone;
             }
         });
+        // Keep selected error filters visible when their last matching torrent clears.
+        currentFilters.forEach(({ id }) => {
+            if (id.startsWith("error-")) {
+                const error = id.slice("error-".length);
+                if (!(error in counts)) counts[error] = { count: 0, size: 0 };
+            }
+        });
         return counts;
-    }, [torrents]);
+    }, [torrents, currentFilters]);
 
     const [sections, setSections] = useReducer(
         (_: SectionsVisibility<FilterSectionName>, sections: SectionsVisibility<FilterSectionName>) => {
