@@ -476,6 +476,25 @@ export const Filters = React.memo(function Filters({ torrents, currentFilters, s
         return [labels, trackers];
     }, [config, torrents]);
 
+    const errors = useMemo(() => {
+        const counts: Record<string, { count: number, size: number }> = Object.create(null);
+        torrents.forEach((torrent) => {
+            if (torrent.cachedError !== "") {
+                if (!(torrent.cachedError in counts)) counts[torrent.cachedError] = { count: 0, size: 0 };
+                counts[torrent.cachedError].count += 1;
+                counts[torrent.cachedError].size += torrent.sizeWhenDone;
+            }
+        });
+        // Keep selected error filters visible when their last matching torrent clears.
+        currentFilters.forEach(({ id }) => {
+            if (id.startsWith("error-")) {
+                const error = id.slice("error-".length);
+                if (!(error in counts)) counts[error] = { count: 0, size: 0 };
+            }
+        });
+        return counts;
+    }, [torrents, currentFilters]);
+
     const [sections, setSections] = useReducer(
         (_: SectionsVisibility<FilterSectionName>, sections: SectionsVisibility<FilterSectionName>) => {
             setCurrentFilters({ verb: "set", filter: { id: "", filter: DefaultFilter } });
@@ -670,6 +689,26 @@ export const Filters = React.memo(function Filters({ torrents, currentFilters, s
                         showSizes={showSizes}
                     />)}
             </div>}
+            {sections[sectionsMap.Errors].visible && <div style={{ order: sectionsMap.Errors }}>
+                <Divider
+                    mx="sm"
+                    mt="md"
+                    label={t("filters.sections.Errors")}
+                    labelPosition="center"
+                />
+                {Object.keys(errors).sort().map((error) =>
+                    <FilterRow
+                        key={`error-${error}`}
+                        id={`error-${error}`}
+                        label={error}
+                        filter={{ name: error, filter: (torrent: Torrent) => torrent.cachedError === error, icon: StatusIcons.Error }}
+                        stats={errors[error]}
+                        currentFilters={currentFilters}
+                        setCurrentFilters={setCurrentFilters}
+                        showSizes={showSizes}
+                    />)}
+            </div>}
+
         </Flex>
     );
 });

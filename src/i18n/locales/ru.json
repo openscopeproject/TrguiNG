@@ -63,7 +63,8 @@
             "Status": "Состояние",
             "Directories": "Папки",
             "Labels": "Метки",
-            "Trackers": "Трекеры"
+            "Trackers": "Трекеры",
+            "Errors": "Ошибки"
         },
         "status": {
             "All Torrents": "Все торренты",
