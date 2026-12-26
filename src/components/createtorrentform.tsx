@@ -22,7 +22,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { appVersion } from "./modals/version";
 import { ProgressBar } from "./progressbar";
-import { bytesToHumanReadableStr } from "trutil";
+import { bytesToHumanReadableStr, fileSystemSafeName } from "trutil";
 import classes from "./createtorrentform.module.css";
 const { appWindow, invoke, dialogOpen, dialogSave } = await import(/* webpackChunkName: "taurishim" */"taurishim");
 
@@ -49,6 +49,14 @@ const byteLabel = (b: number) => {
     if (b >= 1024) return `${b / 1024} KB`;
     return `${b} B`;
 };
+
+function defaultTorrentSavePath(sourcePath: string, name: string) {
+    let fileName = fileSystemSafeName(name);
+    if (!fileName.toLowerCase().endsWith(".torrent")) fileName += ".torrent";
+    const separatorIndex = Math.max(sourcePath.lastIndexOf("/"), sourcePath.lastIndexOf("\\"));
+    if (separatorIndex < 0) return fileName;
+    return sourcePath.substring(0, separatorIndex + 1) + fileName;
+}
 
 export interface CreateTorrentFormProps {
     colorScheme: "dark" | "light",
@@ -214,21 +222,25 @@ export default function CreateTorrentForm({ colorScheme, defaultTrackers }: Crea
     const onSave = useCallback(() => {
         dialogSave({
             title: t("createTorrent.dialog.saveTorrentFile"),
-            defaultPath: form.values.name,
+            defaultPath: defaultTorrentSavePath(form.values.path, form.values.name),
             filters: [{
                 name: t("modals.common.torrentFile"),
                 extensions: ["torrent"],
             }],
         }).then((path) => {
             if (path != null) {
-                invoke("save_create_torrent", { path }).then(() => {
+                const isSourcePath = navigator.platform.startsWith("Win") || navigator.platform.startsWith("Mac")
+                    ? path.toLowerCase() === form.values.path.toLowerCase()
+                    : path === form.values.path;
+                const savePath = isSourcePath ? `${path}.torrent` : path;
+                invoke("save_create_torrent", { path: savePath }).then(() => {
                     setState({ state: "idle", error: "", hash: "" });
                 }).catch((error) => {
                     setState({ state: "error", error, hash: "" });
                 });
             }
         }).catch(console.error);
-    }, [form.values.name, t]);
+    }, [form.values.name, form.values.path, t]);
 
     const addDefaultTrackers = useCallback(() => {
         let list = form.values.announceList;
