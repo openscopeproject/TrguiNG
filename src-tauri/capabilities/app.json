@@ -15,10 +15,12 @@
     "core:default",
     "fs:allow-read-text-file",
     "fs:allow-write-text-file",
+    "fs:allow-rename",
     {
       "identifier": "fs:scope",
       "allow": [
-        "$CONFIG/trguing.json"
+        "$CONFIG/trguing.json",
+        "$CONFIG/trguing.json.tmp"
       ]
     },
     "core:webview:allow-create-webview-window",
