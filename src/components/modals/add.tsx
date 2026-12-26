@@ -32,13 +32,19 @@ import { useAddTorrent, useFileTree, useMutateTorrentPath, useTorrentAddTrackers
 import { AddTorrentPriorityOptions, ConfigContext, ServerConfigContext } from "config";
 import type { ServerTabsRef } from "components/servertabs";
 import { bytesToHumanReadableStr, decodeMagnetLink, fileSystemSafeName } from "trutil";
-import { useToggle } from "@mantine/hooks";
+import { useToggle, useViewportSize } from "@mantine/hooks";
 import * as Icon from "react-bootstrap-icons";
 import { useTranslation } from "react-i18next";
 import classes from "./add.module.css";
 import { useTransmissionClient } from "rpc/client";
 
 const { TAURI, dialogOpen, invoke } = await import(/* webpackChunkName: "taurishim" */"taurishim");
+
+function magnetTextareaRows(viewportHeight: number): { min: number, max: number } {
+    if (viewportHeight <= 0) return { min: 6, max: 25 };
+    const max = Math.max(3, Math.min(25, Math.floor(viewportHeight * 35 / 2400)));
+    return { min: Math.min(6, max), max };
+}
 
 interface AddCommonProps extends React.PropsWithChildren {
     opened: boolean,
@@ -198,6 +204,8 @@ interface LinkData {
 
 export function AddMagnet(props: AddCommonModalProps) {
     const { t } = useTranslation();
+    const { height: viewportHeight } = useViewportSize();
+    const magnetRows = magnetTextareaRows(viewportHeight);
     const serverData = useServerTorrentData();
     const [magnet, setMagnet] = useState<string>("");
 
@@ -424,8 +432,8 @@ export function AddMagnet(props: AddCommonModalProps) {
                     autoCapitalize="off"
                     spellCheck="false"
                     autosize
-                    minRows={6}
-                    maxRows={25}
+                    minRows={magnetRows.min}
+                    maxRows={magnetRows.max}
                 />
                 <AddCommon {...common.props} disabled={existingTorrent !== undefined} />
                 <Divider my="sm" />
