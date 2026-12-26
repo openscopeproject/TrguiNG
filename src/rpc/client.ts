@@ -141,10 +141,15 @@ export class TransmissionClient {
             if (sid == null) {
                 throw new ApiError(translate("rpc.missingSessionId"));
             }
+            const previousSid = this.headers["X-Transmission-Session-Id"];
             this.headers["X-Transmission-Session-Id"] = sid;
-            // A new session id means the daemon restarted / session expired;
-            // cached data for this server is stale.
-            this.onSessionIdReset?.();
+            // A changed session id means the daemon restarted / session expired;
+            // cached data for this server is stale. The first id received after
+            // startup is not a reset: dropping the queries then would discard the
+            // requests in flight and leave the list empty until the next poll.
+            if (previousSid !== undefined && previousSid !== sid) {
+                this.onSessionIdReset?.();
+            }
 
             response = await fetch(
                 url, { method: "POST", redirect: "manual", headers: this.headers, body });
