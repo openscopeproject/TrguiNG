@@ -19,7 +19,8 @@
 import "css/torrenttable.css";
 import React, { memo, useCallback, useContext, useEffect, useMemo } from "react";
 import type { Torrent } from "rpc/torrent";
-import { useServerTorrentData, useServerRpcVersion, useServerSelectedTorrents } from "rpc/torrent";
+import { getTorrentRootName, useServerTorrentData, useServerRpcVersion, useServerSelectedTorrents } from "rpc/torrent";
+import { useTransmissionClient } from "rpc/client";
 import type { TorrentAllFieldsType, TorrentFieldsType } from "rpc/transmission";
 import { PriorityColors, PriorityStrings, Status, StatusStrings, TorrentMinimumFields } from "rpc/transmission";
 import type { ColumnDef, VisibilityState } from "@tanstack/react-table";
@@ -203,13 +204,11 @@ function NameField(props: TableFieldProps) {
 
     const updateTorrentName = useCallback((name: string, onStart: () => void, onEnd: () => void) => {
         onStart();
-        const path = fileSystemSafeName(props.torrent.name);
-        name = fileSystemSafeName(name);
-        if (name === path) {
+        if (name === props.torrent.name) {
             onEnd();
         } else {
             mutation.mutate(
-                { torrentId: props.torrent.id, path, name },
+                { torrentId: props.torrent.id, name: fileSystemSafeName(name) },
                 {
                     onSettled: onEnd,
                     onError: () => { notifications.show({ color: "red", message: t("torrents.notifications.failedRename") }); },
@@ -491,6 +490,7 @@ export function TorrentTable(props: {
 }) {
     const { t } = useTranslation();
     const serverConfig = useContext(ServerConfigContext);
+    const client = useTransmissionClient();
 
     const columns = useMemo(() => buildColumns(t), [t]);
 
@@ -509,9 +509,11 @@ export function TorrentTable(props: {
             if (!path.endsWith("/") && !path.endsWith("\\")) {
                 path = path + "/";
             }
-            path = path + fileSystemSafeName(torrent.name);
-            path = pathMapFromServer(path, serverConfig);
-            invoke("shell_open", { path, reveal }).catch(() => {
+            // the list does not have files, only torrent details do
+            client.getTorrentDetails(torrent.id).then(async (details) => {
+                path = pathMapFromServer(path + getTorrentRootName(details), serverConfig);
+                await invoke("shell_open", { path, reveal });
+            }).catch(() => {
                 notifications.show({
                     title: t("torrents.notifications.errorOpenPath"),
                     message: path,
@@ -521,7 +523,7 @@ export function TorrentTable(props: {
         } else {
             props.modals.current?.editTorrent();
         }
-    }, [props.modals, serverConfig, t]);
+    }, [client, props.modals, serverConfig, t]);
 
     const serverSelected = useServerSelectedTorrents();
     const selected = useMemo(() => Array.from(serverSelected).map(String), [serverSelected]);

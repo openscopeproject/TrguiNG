@@ -22,6 +22,7 @@ import type { BandwidthGroupFieldType, PeerStatsFieldsType, TorrentAllFieldsType
 import { Status } from "./transmission";
 import React, { useContext } from "react";
 import type { TransmissionClient } from "./client";
+import { fileSystemSafeName } from "trutil";
 
 export type TrackerStats = Partial<Record<TrackerStatsFieldsType, any>>;
 export type BandwidthGroup = Record<BandwidthGroupFieldType, any>;
@@ -35,6 +36,15 @@ export interface Torrent extends TorrentBase {
     cachedMainTracker: string,
     cachedPeersTotal: number,
     cachedSeedsTotal: number,
+}
+
+// Name of the top level file or directory of the torrent on the server.
+// Transmission may replace some characters of the torrent name in it, which ones
+// depends on the version and OS of the daemon, so take it from the file list.
+export function getTorrentRootName(t: TorrentBase): string {
+    const files = t.files as TorrentFile[] | undefined;
+    if (files === undefined || files.length === 0) return fileSystemSafeName(t.name as string);
+    return (files[0].name as string).split(/[\\/]/, 1)[0];
 }
 
 function getTorrentError(t: TorrentBase): string {
