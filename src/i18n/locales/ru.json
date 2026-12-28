@@ -594,6 +594,7 @@
         "animated": "Анимированные",
         "customDateTimeFormat": "Пользовательский формат даты/времени",
         "skipAddTorrentDialog": "Пропускать диалог добавления торрента",
+        "grabFocusOnAdd": "Захватывать фокус при добавлении торрентов",
         "newTorrentStart": "Запуск нового торрента",
         "newTorrentPriority": "Приоритет нового торрента",
         "sortDownloadDirectories": "Сортировать историю папок загрузки по алфавиту",

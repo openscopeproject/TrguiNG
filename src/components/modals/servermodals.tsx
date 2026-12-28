@@ -17,7 +17,7 @@
  */
 
 import { useDisclosure } from "@mantine/hooks";
-import React, { memo, useCallback, useEffect, useImperativeHandle, useState } from "react";
+import React, { memo, useCallback, useContext, useEffect, useImperativeHandle, useState } from "react";
 import { EditLabelsModal } from "./editlabels";
 import { RemoveModal } from "./remove";
 import { MoveModal } from "./move";
@@ -26,6 +26,7 @@ import { DaemonSettingsModal } from "./daemon";
 import { EditTorrent } from "./edittorrent";
 import type { ServerTabsRef } from "components/servertabs";
 import { EditTrackers } from "./edittrackers";
+import { ConfigContext } from "config";
 const { TAURI, appWindow } = await import(/* webpackChunkName: "taurishim" */"taurishim");
 
 export interface ModalCallbacks {
@@ -69,6 +70,7 @@ if (urlAddParam != null && urlAddParam !== "") {
 }
 
 const ServerModals = React.forwardRef<ModalCallbacks, ServerModalsProps>(function ServerModals(props, ref) {
+    const config = useContext(ConfigContext);
     const [showAddMagnetModal, { open: openAddMagnetModal, close: closeAddMagnetModal }] = useDisclosure(false);
     const [showAddTorrentModal, { open: openAddTorrentModal, close: closeAddTorrentModal }] = useDisclosure(false);
 
@@ -97,11 +99,13 @@ const ServerModals = React.forwardRef<ModalCallbacks, ServerModalsProps>(functio
 
     const enqueue = useCallback((paths: string[] | File[]) => {
         setAddQueue((queue) => [...queue, ...paths]);
-        void appWindow.show();
-        void appWindow.unminimize();
-        void appWindow.setFocus();
-        void appWindow.emit("window-shown");
-    }, []);
+        if (config.values.interface.grabFocusOnAdd) {
+            void appWindow.show();
+            void appWindow.unminimize();
+            void appWindow.setFocus();
+            void appWindow.emit("window-shown");
+        }
+    }, [config]);
 
     useEffect(() => {
         if (TAURI) {
