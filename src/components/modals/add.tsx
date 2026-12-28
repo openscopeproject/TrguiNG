@@ -386,10 +386,12 @@ export function AddMagnet(props: AddCommonModalProps) {
     const config = useContext(ConfigContext);
     const shouldOpen = !config.values.interface.skipAddDialog || typeof props.uri !== "string";
     useEffect(() => {
-        if (props.opened && !shouldOpen) {
+        // magnet state can be stale from a previous dialog session in this
+        // commit; only auto-add once it has synced with the uri
+        if (props.opened && !shouldOpen && magnet === props.uri) {
             onAdd();
         }
-    }, [onAdd, props.opened, shouldOpen]);
+    }, [onAdd, props.opened, shouldOpen, magnet, props.uri]);
 
     const addDisabled = existingTorrent !== undefined && (magnetData?.trackers.length ?? 0) === 0;
 
@@ -614,6 +616,10 @@ export function AddTorrent(props: AddCommonModalProps) {
     const common = useCommonProps(props.opened);
     const [torrentData, setTorrentData] = useState<TorrentFileData[]>();
     const [torrentName, setTorrentName] = useState("");
+    const defaultTorrentName = useMemo(() => {
+        if (torrentData === undefined || torrentData.length < 1) return "";
+        return fileSystemSafeName(torrentData[0].name.replace(/\.torrent$/i, ""));
+    }, [torrentData]);
 
     const existingTorrent = useMemo(() => {
         if (torrentData !== undefined && torrentData.length === 1) {
@@ -767,10 +773,12 @@ export function AddTorrent(props: AddCommonModalProps) {
 
     const shouldOpen = !config.values.interface.skipAddDialog && torrentData !== undefined;
     useEffect(() => {
-        if (torrentData !== undefined && !shouldOpen) {
+        // torrentName state lags torrentData by one commit; only auto-add
+        // once it has synced to the default name (same guard as AddMagnet)
+        if (torrentData !== undefined && !shouldOpen && torrentName === defaultTorrentName) {
             onAdd();
         }
-    }, [onAdd, torrentData, shouldOpen]);
+    }, [onAdd, torrentData, shouldOpen, torrentName, defaultTorrentName]);
 
     const modalClose = useCallback(() => {
         setTorrentData(undefined);
@@ -778,9 +786,8 @@ export function AddTorrent(props: AddCommonModalProps) {
     }, [close]);
 
     useEffect(() => {
-        if (torrentData === undefined || torrentData.length < 1) setTorrentName("");
-        else setTorrentName(fileSystemSafeName(torrentData[0].name.replace(/\.torrent$/i, "")));
-    }, [torrentData]);
+        setTorrentName(defaultTorrentName);
+    }, [defaultTorrentName]);
 
     const torrentExists = existingTorrent !== undefined;
 
