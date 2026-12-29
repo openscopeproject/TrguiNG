@@ -117,12 +117,26 @@ export async function readConfigText() {
     }
 }
 
-export async function writeConfigText(contents: string) {
-    if (fs !== undefined) {
-        await fs.writeTextFile(configFile, contents, { baseDir: fs.BaseDirectory.Config });
-    } else {
-        localStorage.setItem("trguing-config", contents);
-    }
+const configFileTmp = `${configFile}.tmp`;
+
+let configWriteQueue: Promise<void> = Promise.resolve();
+
+export function writeConfigText(contents: string): Promise<void> {
+    const write = configWriteQueue.then(async () => {
+        if (fs !== undefined) {
+            // Write to a temporary file and rename it into place so that an
+            // interrupted write cannot leave the config file truncated.
+            await fs.writeTextFile(configFileTmp, contents, { baseDir: fs.BaseDirectory.Config });
+            await fs.rename(configFileTmp, configFile, {
+                oldPathBaseDir: fs.BaseDirectory.Config,
+                newPathBaseDir: fs.BaseDirectory.Config,
+            });
+        } else {
+            localStorage.setItem("trguing-config", contents);
+        }
+    });
+    configWriteQueue = write.catch(() => { });
+    return write;
 }
 
 export function copyToClipboard(text: string) {

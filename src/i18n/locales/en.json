@@ -63,7 +63,8 @@
             "Status": "Status",
             "Directories": "Directories",
             "Labels": "Labels",
-            "Trackers": "Trackers"
+            "Trackers": "Trackers",
+            "Errors": "Errors"
         },
         "status": {
             "All Torrents": "All Torrents",
@@ -571,6 +572,7 @@
         "animated": "Animated",
         "customDateTimeFormat": "Custom date/time format",
         "skipAddTorrentDialog": "Skip add torrent dialog",
+        "grabFocusOnAdd": "Grab focus when adding torrents",
         "newTorrentStart": "New torrent start",
         "newTorrentPriority": "New torrent priority",
         "sortDownloadDirectories": "Sort download directories history alphabetically",

@@ -37,6 +37,7 @@ export interface InterfaceFormValues {
         theme?: MantineColorScheme,
         styleOverrides: StyleOverrides,
         skipAddDialog: boolean,
+        grabFocusOnAdd: boolean,
         addTorrentStart: AddTorrentStartOption,
         addTorrentPriority: AddTorrentPriorityOption,
         deleteTorrentData: DeleteTorrentDataOption,
@@ -145,7 +146,7 @@ export function InterfaceSettigsPanel<V extends InterfaceFormValues>(props: { fo
     }, [setFieldValue, setFieldError, clearFieldError]);
 
     return (
-        <Tabs defaultValue="appearance" orientation="vertical" mih="29rem">
+        <Tabs defaultValue="appearance" orientation="vertical" mih="30rem">
             <Tabs.List>
                 <Tabs.Tab value="appearance" p="lg">{t("interface.tabs.appearance")}</Tabs.Tab>
                 <Tabs.Tab value="downloads" p="lg">{t("interface.tabs.downloads")}</Tabs.Tab>
@@ -237,6 +238,12 @@ export function InterfaceSettigsPanel<V extends InterfaceFormValues>(props: { fo
                             {...props.form.getInputProps("interface.skipAddDialog", { type: "checkbox" })}
                         />
                     </Grid.Col>
+                    {TAURI && <Grid.Col>
+                        <Checkbox
+                            label={t("interface.grabFocusOnAdd")}
+                            {...props.form.getInputProps("interface.grabFocusOnAdd", { type: "checkbox" })}
+                        />
+                    </Grid.Col>}
                     <Grid.Col span={6}>
                         {t("interface.newTorrentStart")}
                     </Grid.Col>
@@ -274,8 +281,8 @@ export function InterfaceSettigsPanel<V extends InterfaceFormValues>(props: { fo
                     </Grid.Col>
                     <Grid.Col>
                         <Textarea
-                            minRows={6}
-                            maxRows={6}
+                            minRows={5}
+                            maxRows={5}
                             autosize
                             label={t("interface.preconfiguredDirectories")}
                             value={props.form.values.interface.preconfiguredDirs.join("\n")}

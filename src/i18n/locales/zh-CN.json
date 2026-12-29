@@ -63,7 +63,8 @@
             "Status": "状态",
             "Directories": "数据目录",
             "Labels": "标签",
-            "Trackers": "Tracker 分布"
+            "Trackers": "Tracker 分布",
+            "Errors": "错误"
         },
         "status": {
             "All Torrents": "所有种子",
@@ -560,6 +561,7 @@
         "animated": "动画",
         "customDateTimeFormat": "自定义日期/时间格式",
         "skipAddTorrentDialog": "跳过添加种子对话框",
+        "grabFocusOnAdd": "添加种子时获取焦点",
         "newTorrentStart": "新种子开始状态",
         "newTorrentPriority": "新种子优先级",
         "sortDownloadDirectories": "按字母顺序排序下载目录历史",

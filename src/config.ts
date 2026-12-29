@@ -71,7 +71,7 @@ export type TableName = typeof TableNames[number];
 
 export type SplitType = "vertical" | "horizontal";
 
-const FilterSections = ["Status", "Directories", "Labels", "Trackers"] as const;
+const FilterSections = ["Status", "Directories", "Labels", "Trackers", "Errors"] as const;
 export type FilterSectionName = typeof FilterSections[number];
 
 const StatusFilters = [
@@ -175,6 +175,7 @@ interface Settings {
         flatFileTree: boolean,
         mainSplit: SplitType,
         skipAddDialog: boolean,
+        grabFocusOnAdd: boolean,
         addTorrentStart: AddTorrentStartOption,
         addTorrentStartSelection: boolean,
         addTorrentSequential: boolean,
@@ -311,6 +312,7 @@ const DefaultSettings: Settings = {
         flatFileTree: false,
         mainSplit: "vertical",
         skipAddDialog: false,
+        grabFocusOnAdd: true,
         addTorrentStart: "default on",
         addTorrentStartSelection: true,
         addTorrentSequential: false,
