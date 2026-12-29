@@ -32,6 +32,7 @@ const { TAURI, appWindow } = await import(/* webpackChunkName: "taurishim" */"ta
 export interface ModalCallbacks {
     setLabels: () => void,
     remove: () => void,
+    removeWithData: () => void,
     move: () => void,
     addMagnet: () => void,
     addTorrent: () => void,
@@ -76,6 +77,7 @@ const ServerModals = React.forwardRef<ModalCallbacks, ServerModalsProps>(functio
 
     const [showLabelsModal, openLabelsModal, closeLabelsModal] = usePausingModalState(props.runUpdates);
     const [showRemoveModal, openRemoveModal, closeRemoveModal] = usePausingModalState(props.runUpdates);
+    const [preselectDeleteData, setPreselectDeleteData] = useState<boolean>(false);
     const [showMoveModal, openMoveModal, closeMoveModal] = usePausingModalState(props.runUpdates);
     const [showDaemonSettingsModal, openDaemonSettingsModal, closeDaemonSettingsModal] = usePausingModalState(props.runUpdates);
     const [showEditTrackersModal, openEditTrackersModal, closeEditTrackersModal] = usePausingModalState(props.runUpdates);
@@ -83,7 +85,14 @@ const ServerModals = React.forwardRef<ModalCallbacks, ServerModalsProps>(functio
 
     useImperativeHandle(ref, () => ({
         setLabels: openLabelsModal,
-        remove: openRemoveModal,
+        remove: () => {
+            setPreselectDeleteData(false);
+            openRemoveModal();
+        },
+        removeWithData: () => {
+            setPreselectDeleteData(true);
+            openRemoveModal();
+        },
         move: openMoveModal,
         addMagnet: openAddMagnetModal,
         addTorrent: openAddTorrentModal,
@@ -196,7 +205,11 @@ const ServerModals = React.forwardRef<ModalCallbacks, ServerModalsProps>(functio
 
     return <>
         <EditLabelsModal opened={showLabelsModal} close={closeLabelsModal} />
-        <RemoveModal opened={showRemoveModal} close={closeRemoveModal} />
+        <RemoveModal
+            opened={showRemoveModal}
+            close={closeRemoveModal}
+            preselectDeleteData={preselectDeleteData}
+        />
         <MoveModal opened={showMoveModal} close={closeMoveModal} />
         <AddMagnet
             serverName={props.serverName}
