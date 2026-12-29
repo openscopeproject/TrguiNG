@@ -27,7 +27,7 @@ import type { ProgressBarVariant } from "../progressbar";
 import { ProgressBar } from "../progressbar";
 import * as Icon from "react-bootstrap-icons";
 import type { TrguiTableRef } from "./common";
-import { EditableNameField, TrguiTable } from "./common";
+import { EditableNameField, TrguiTable, useRowActions } from "./common";
 import { ActionIcon, Badge, Box, Checkbox, Flex, Loader, Menu, Text, TextInput, useComputedColorScheme } from "@mantine/core";
 import { refreshFileTree, useMutateTorrent, useMutateTorrentPath } from "queries";
 import { notifications } from "@mantine/notifications";
@@ -80,6 +80,7 @@ function NameField(props: TableFieldProps) {
     const colorScheme = useComputedColorScheme();
 
     const mutation = useMutateTorrentPath();
+    const { onRowIdChange } = useRowActions();
 
     const updatePath = useCallback((name: string, onStart: () => void, onEnd: () => void) => {
         onStart();
@@ -91,19 +92,14 @@ function NameField(props: TableFieldProps) {
                 onSettled: onEnd,
                 onError: () => { notifications.show({ color: "red", message: t("tables.filetree.notifications.failedUpdatePath") }); },
                 onSuccess: () => {
-                    fileTree.updatePath(props.entry.fullpath, name);
+                    const newPath = fileTree.updatePath(props.entry.fullpath, name);
+                    if (newPath !== undefined) onRowIdChange(newPath);
                     refreshFileTree(props.treeName);
                 },
             });
-    }, [mutation, fileTree, props.entry.fullpath, props.treeName, t]);
+    }, [mutation, fileTree, props.entry.fullpath, props.treeName, onRowIdChange, t]);
 
     const rpcVersion = useServerRpcVersion();
-
-    const onArrowLeftRight = useCallback((key: string) => {
-        if (props.row.subRows.length === 0) return;
-        if (key === "ArrowLeft" && props.row.getIsExpanded()) props.row.toggleExpanded();
-        if (key === "ArrowRight" && !props.row.getIsExpanded()) props.row.toggleExpanded();
-    }, [props.row]);
 
     let extensionLength = 0;
     if (props.entry.subrows.length == 0 && props.entry.name.includes(".")) {
@@ -113,7 +109,6 @@ function NameField(props: TableFieldProps) {
     return (
         <EditableNameField
             currentName={props.entry.name}
-            onArrowLeftRight={onArrowLeftRight}
             extensionLength={extensionLength}
             onUpdate={(props.treeName === "filetree" && rpcVersion >= 15) ? updatePath : undefined}
         >
