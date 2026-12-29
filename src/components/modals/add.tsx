@@ -693,7 +693,6 @@ export function AddTorrent(props: AddCommonModalProps) {
                         {
                             client: vars.client,
                             torrentId: added.id,
-                            path: added.name,
                             name: safeName,
                         },
                         {
