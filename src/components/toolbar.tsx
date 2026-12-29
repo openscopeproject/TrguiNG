@@ -132,6 +132,7 @@ function useButtonHandlers(
             start: checkSelected(action("torrent-start")),
             pause: checkSelected(action("torrent-stop")),
             remove: checkSelected(props.modals.current?.remove),
+            removeWithData: checkSelected(props.modals.current?.removeWithData),
             queueDown: checkSelected(action("queue-move-down")),
             queueUp: checkSelected(action("queue-move-up")),
             move: checkSelected(props.modals.current?.move),
