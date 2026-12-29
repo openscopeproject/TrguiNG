@@ -498,6 +498,7 @@
             "lastActive": "Последняя активность:"
         },
         "torrent": {
+            "name": "Имя:",
             "fullPath": "Полный путь:",
             "created": "Создан:",
             "createdBy": " by {{creator}}",

@@ -478,6 +478,7 @@
             "lastActive": "Last active:"
         },
         "torrent": {
+            "name": "Name:",
             "fullPath": "Full path:",
             "created": "Created:",
             "createdBy": " by {{creator}}",

@@ -78,11 +78,12 @@ function DownloadBar(props: { torrent: Torrent }) {
 
 interface DetailItemProps extends React.PropsWithChildren {
     name: string,
+    span?: number,
 }
 
-function DetailItem({ name, children }: DetailItemProps) {
+function DetailItem({ name, children, span = 1 }: DetailItemProps) {
     return (
-        <Grid.Col span={1} className={classes.detailItemCol}>
+        <Grid.Col span={span} className={classes.detailItemCol}>
             <Flex>
                 <Box className={classes.detailItemLabel}>{name}</Box>
                 {children}
@@ -239,6 +240,7 @@ function TorrentDetails(props: { torrent: Torrent }) {
     const fullPath = ensurePathDelimiter(props.torrent.downloadDir) + fileSystemSafeName(props.torrent.name);
 
     const [ref, rect] = useResizeObserver();
+    const columns = rect.width > 850 ? 2 : 1;
 
     return (
         <Container fluid>
@@ -246,8 +248,16 @@ function TorrentDetails(props: { torrent: Torrent }) {
                 ref={ref}
                 my="sm"
                 className={classes.grid}
-                columns={rect.width > 850 ? 2 : 1}
+                columns={columns}
             >
+                <DetailItem name={t("details.torrent.name")} span={columns}>
+                    <TextInput
+                        classNames={readonlyInputStyles}
+                        variant="unstyled"
+                        readOnly
+                        value={props.torrent.name}
+                    />
+                </DetailItem>
                 <DetailItem name={t("details.torrent.fullPath")}>
                     <TextInput
                         classNames={readonlyInputStyles}

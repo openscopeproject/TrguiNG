@@ -468,6 +468,7 @@
             "lastActive": "最后活动时间:"
         },
         "torrent": {
+            "name": "名称:",
             "fullPath": "保存路径:",
             "created": "创建于:",
             "createdBy": " 由 {{creator}} 创建",

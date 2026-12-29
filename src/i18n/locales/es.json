@@ -488,6 +488,7 @@
             "lastActive": "Última actividad:"
         },
         "torrent": {
+            "name": "Nombre:",
             "fullPath": "Ruta completa:",
             "created": "Creado:",
             "createdBy": " por {{creator}}",
