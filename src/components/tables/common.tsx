@@ -323,6 +323,8 @@ function TableRow<TData>(props: {
     lastIndex: number,
     onRowClick: (e: HIDEvent, i: number, li: number) => void,
     onRowDoubleClick?: (row: TData) => void,
+    rowCount: number,
+    focusRow: (index: number) => void,
     height: number,
     columnSizing: ColumnSizingState,
     columnVisibility: VisibilityState,
@@ -335,7 +337,7 @@ function TableRow<TData>(props: {
         }
     }, [propsDblClick, row.original]);
 
-    const { onRowClick, index, lastIndex } = props;
+    const { onRowClick, index, lastIndex, rowCount, focusRow } = props;
 
     const onMouseEvent = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
         onRowClick({
@@ -353,6 +355,11 @@ function TableRow<TData>(props: {
             newIndex += 1;
         } else if (e.key === "ArrowUp") {
             newIndex -= 1;
+        } else if (e.key === "Home" || e.key === "End") {
+            // leave the keys to the text field while renaming
+            if (e.target instanceof HTMLInputElement) return;
+            newIndex = e.key === "Home" ? 0 : rowCount - 1;
+            focusRow(newIndex);
         } else if (e.key === "PageUp" || e.key === "PageDown") {
             ref.current?.parentElement?.parentElement?.focus();
             return;
@@ -377,11 +384,12 @@ function TableRow<TData>(props: {
             shiftKey: e.shiftKey,
             isRmb: e.key === "ContextMenu",
         }, newIndex, lastIndex);
-    }, [index, lastIndex, onRowClick]);
+    }, [index, lastIndex, onRowClick, rowCount, focusRow]);
 
     return (
         <div
             ref={ref}
+            data-index={index}
             className={`tr${props.selected ? " selected" : props.descendantSelected ? " descendant-selected" : ""}`}
             style={{ height: `${props.height}px`, transform: `translateY(${props.start}px)` }}
             onClick={onMouseEvent}
@@ -558,6 +566,24 @@ export function TrguiTable<TData>(props: {
         }
     }, [scrollToId, virtualizer]);
 
+    const pendingFocusIndex = useRef(-1);
+
+    const focusRow = useCallback((index: number) => {
+        pendingFocusIndex.current = index;
+        virtualizer.scrollToIndex(index, { align: "auto" });
+    }, [virtualizer]);
+
+    // The row may only be rendered after the table has scrolled to it,
+    // so look for it on every render until it is there.
+    useEffect(() => {
+        if (pendingFocusIndex.current < 0) return;
+        const row = parentRef.current?.querySelector<HTMLElement>(`[data-index="${pendingFocusIndex.current}"]`);
+        if (row != null) {
+            pendingFocusIndex.current = -1;
+            row.focus({ preventScroll: true });
+        }
+    });
+
     const width = table.getTotalSize();
 
     const headerRef = useRef<HTMLElement | null>(null);
@@ -618,6 +644,8 @@ export function TrguiTable<TData>(props: {
                                     start: virtualRow.start,
                                     onRowClick,
                                     onRowDoubleClick: props.onRowDoubleClick,
+                                    rowCount: table.getRowModel().rows.length,
+                                    focusRow,
                                     height: rowHeight,
                                     columnSizing,
                                     columnVisibility,
