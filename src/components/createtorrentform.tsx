@@ -50,12 +50,21 @@ const byteLabel = (b: number) => {
     return `${b} B`;
 };
 
+function trimTrailingSeparators(path: string) {
+    return path.replace(/[\\/]+$/, "");
+}
+
+function sourceDirectory(sourcePath: string) {
+    const trimmedPath = trimTrailingSeparators(sourcePath);
+    if (trimmedPath === "" || /^[a-z]:$/i.test(trimmedPath)) return sourcePath;
+    const separatorIndex = Math.max(trimmedPath.lastIndexOf("/"), trimmedPath.lastIndexOf("\\"));
+    return trimmedPath.substring(0, separatorIndex + 1);
+}
+
 function defaultTorrentSavePath(sourcePath: string, name: string) {
     let fileName = fileSystemSafeName(name);
     if (!fileName.toLowerCase().endsWith(".torrent")) fileName += ".torrent";
-    const separatorIndex = Math.max(sourcePath.lastIndexOf("/"), sourcePath.lastIndexOf("\\"));
-    if (separatorIndex < 0) return fileName;
-    return sourcePath.substring(0, separatorIndex + 1) + fileName;
+    return sourceDirectory(sourcePath) + fileName;
 }
 
 export interface CreateTorrentFormProps {
@@ -127,7 +136,7 @@ export default function CreateTorrentForm({ colorScheme, defaultTrackers }: Crea
     const setPathAndCalculate = useCallback((path: string[] | string | null) => {
         if (typeof path !== "string") return;
         setFieldValue("path", path);
-        const name = path.split(/[\\/]/).pop() ?? "";
+        const name = trimTrailingSeparators(path).split(/[\\/]/).pop() ?? "";
         setFieldValue("name", name);
         setState({
             state: "calculating",
@@ -163,7 +172,7 @@ export default function CreateTorrentForm({ colorScheme, defaultTrackers }: Crea
     const onBrowseFile = useCallback(() => {
         dialogOpen({
             title: t("createTorrent.dialog.selectFile"),
-            defaultPath: form.values.path === "" ? undefined : form.values.path,
+            defaultPath: sourceDirectory(form.values.path) || undefined,
             multiple: false,
         }).then(setPathAndCalculate).catch(console.error);
     }, [form.values.path, setPathAndCalculate, t]);
@@ -171,7 +180,7 @@ export default function CreateTorrentForm({ colorScheme, defaultTrackers }: Crea
     const onBrowseDirectory = useCallback(() => {
         dialogOpen({
             title: t("createTorrent.dialog.selectDirectory"),
-            defaultPath: form.values.path === "" ? undefined : form.values.path,
+            defaultPath: sourceDirectory(form.values.path) || undefined,
             directory: true,
         }).then(setPathAndCalculate).catch(console.error);
     }, [form.values.path, setPathAndCalculate, t]);
@@ -229,11 +238,7 @@ export default function CreateTorrentForm({ colorScheme, defaultTrackers }: Crea
             }],
         }).then((path) => {
             if (path != null) {
-                const isSourcePath = navigator.platform.startsWith("Win") || navigator.platform.startsWith("Mac")
-                    ? path.toLowerCase() === form.values.path.toLowerCase()
-                    : path === form.values.path;
-                const savePath = isSourcePath ? `${path}.torrent` : path;
-                invoke("save_create_torrent", { path: savePath }).then(() => {
+                invoke("save_create_torrent", { path, sourcePath: form.values.path }).then(() => {
                     setState({ state: "idle", error: "", hash: "" });
                 }).catch((error) => {
                     setState({ state: "error", error, hash: "" });
