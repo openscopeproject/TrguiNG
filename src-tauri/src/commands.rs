@@ -267,12 +267,15 @@ pub async fn save_create_torrent(
 }
 
 fn torrent_save_path(path: String, source_path: &str) -> std::io::Result<String> {
-    let target = match fs::canonicalize(&path) {
-        Ok(target) => target,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(path),
-        Err(e) => return Err(e),
+    let canonicalize = |p: &str| match fs::canonicalize(p) {
+        Ok(path) => Ok(Some(path)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
     };
-    if target == fs::canonicalize(source_path)? {
+    let Some(target) = canonicalize(&path)? else {
+        return Ok(path);
+    };
+    if canonicalize(source_path)? == Some(target) {
         let path = path.trim_end_matches(std::path::is_separator);
         Ok(format!("{path}.torrent"))
     } else {
