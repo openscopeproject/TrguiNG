@@ -248,6 +248,7 @@ pub async fn save_create_torrent(
     window: tauri::Window,
     creation_requests_handle: State<'_, CreationRequestsHandle>,
     path: String,
+    source_path: String,
 ) -> Result<(), String> {
     let label_split: Vec<&str> = window.label().split('-').collect();
 
@@ -259,10 +260,27 @@ pub async fn save_create_torrent(
         .parse::<i32>()
         .map_err(|_| i18n::text(window.app_handle(), "native.errors.invalidWindow"))?;
 
+    let path = torrent_save_path(path, &source_path).map_err(|e| e.to_string())?;
     let mut requests = creation_requests_handle.0.lock().await;
-
     requests.save(id, &path)
         .map_err(|error| localize_creation_error(window.app_handle(), error))
+}
+
+fn torrent_save_path(path: String, source_path: &str) -> std::io::Result<String> {
+    let canonicalize = |p: &str| match fs::canonicalize(p) {
+        Ok(path) => Ok(Some(path)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    };
+    let Some(target) = canonicalize(&path)? else {
+        return Ok(path);
+    };
+    if canonicalize(source_path)? == Some(target) {
+        let path = path.trim_end_matches(std::path::is_separator);
+        Ok(format!("{path}.torrent"))
+    } else {
+        Ok(path)
+    }
 }
 
 #[derive(serde::Serialize, Clone)]

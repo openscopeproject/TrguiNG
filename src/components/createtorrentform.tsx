@@ -22,7 +22,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { appVersion } from "./modals/version";
 import { ProgressBar } from "./progressbar";
-import { bytesToHumanReadableStr } from "trutil";
+import { bytesToHumanReadableStr, fileSystemSafeName } from "trutil";
 import classes from "./createtorrentform.module.css";
 const { appWindow, invoke, dialogOpen, dialogSave } = await import(/* webpackChunkName: "taurishim" */"taurishim");
 
@@ -49,6 +49,23 @@ const byteLabel = (b: number) => {
     if (b >= 1024) return `${b / 1024} KB`;
     return `${b} B`;
 };
+
+function trimTrailingSeparators(path: string) {
+    return path.replace(/[\\/]+$/, "");
+}
+
+function sourceDirectory(sourcePath: string) {
+    const trimmedPath = trimTrailingSeparators(sourcePath);
+    if (trimmedPath === "" || /^[a-z]:$/i.test(trimmedPath)) return sourcePath;
+    const separatorIndex = Math.max(trimmedPath.lastIndexOf("/"), trimmedPath.lastIndexOf("\\"));
+    return trimmedPath.substring(0, separatorIndex + 1);
+}
+
+function defaultTorrentSavePath(sourcePath: string, name: string) {
+    let fileName = fileSystemSafeName(name);
+    if (!fileName.toLowerCase().endsWith(".torrent")) fileName += ".torrent";
+    return sourceDirectory(sourcePath) + fileName;
+}
 
 export interface CreateTorrentFormProps {
     colorScheme: "dark" | "light",
@@ -119,7 +136,7 @@ export default function CreateTorrentForm({ colorScheme, defaultTrackers }: Crea
     const setPathAndCalculate = useCallback((path: string[] | string | null) => {
         if (typeof path !== "string") return;
         setFieldValue("path", path);
-        const name = path.split(/[\\/]/).pop() ?? "";
+        const name = trimTrailingSeparators(path).split(/[\\/]/).pop() ?? "";
         setFieldValue("name", name);
         setState({
             state: "calculating",
@@ -155,7 +172,7 @@ export default function CreateTorrentForm({ colorScheme, defaultTrackers }: Crea
     const onBrowseFile = useCallback(() => {
         dialogOpen({
             title: t("createTorrent.dialog.selectFile"),
-            defaultPath: form.values.path === "" ? undefined : form.values.path,
+            defaultPath: sourceDirectory(form.values.path) || undefined,
             multiple: false,
         }).then(setPathAndCalculate).catch(console.error);
     }, [form.values.path, setPathAndCalculate, t]);
@@ -163,7 +180,7 @@ export default function CreateTorrentForm({ colorScheme, defaultTrackers }: Crea
     const onBrowseDirectory = useCallback(() => {
         dialogOpen({
             title: t("createTorrent.dialog.selectDirectory"),
-            defaultPath: form.values.path === "" ? undefined : form.values.path,
+            defaultPath: sourceDirectory(form.values.path) || undefined,
             directory: true,
         }).then(setPathAndCalculate).catch(console.error);
     }, [form.values.path, setPathAndCalculate, t]);
@@ -214,21 +231,21 @@ export default function CreateTorrentForm({ colorScheme, defaultTrackers }: Crea
     const onSave = useCallback(() => {
         dialogSave({
             title: t("createTorrent.dialog.saveTorrentFile"),
-            defaultPath: form.values.name,
+            defaultPath: defaultTorrentSavePath(form.values.path, form.values.name),
             filters: [{
                 name: t("modals.common.torrentFile"),
                 extensions: ["torrent"],
             }],
         }).then((path) => {
             if (path != null) {
-                invoke("save_create_torrent", { path }).then(() => {
+                invoke("save_create_torrent", { path, sourcePath: form.values.path }).then(() => {
                     setState({ state: "idle", error: "", hash: "" });
                 }).catch((error) => {
                     setState({ state: "error", error, hash: "" });
                 });
             }
         }).catch(console.error);
-    }, [form.values.name, t]);
+    }, [form.values.name, form.values.path, t]);
 
     const addDefaultTrackers = useCallback(() => {
         let list = form.values.announceList;
