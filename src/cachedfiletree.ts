@@ -219,8 +219,14 @@ export class CachedFileTree {
 
     update(torrent: Torrent) {
         const files = torrent.files as TorrentFile[];
+        if (this.files.length !== files.length) {
+            this._reset();
+            this.parse(torrent, false);
+            return;
+        }
         // update wanted, priority, done and percent fields in the tree
-        files.forEach((entry: TorrentFile, index: number) => {
+        for (let index = 0; index < files.length; index++) {
+            const entry = files[index];
             const path = (entry.name as string).replace(/\\/g, "/");
             if (this.files[index].fullpath !== path) {
                 this._reset();
@@ -241,7 +247,7 @@ export class CachedFileTree {
             file.priority = torrent.fileStats[index].priority;
             file.done = torrent.fileStats[index].bytesCompleted as number;
             file.percent = file.done * 100 / file.size;
-        });
+        }
 
         this.recalcTree(this.tree);
     }
