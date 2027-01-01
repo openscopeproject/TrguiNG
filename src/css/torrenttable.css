@@ -65,6 +65,12 @@
     outline: 0;
 }
 
+.torrent-table-rows:focus-visible .tr.focused {
+    outline: auto;
+    outline: 1px auto -webkit-focus-ring-color;
+    outline-offset: -1px;
+}
+
 .torrent-table {
     position: absolute;
     left: 0;

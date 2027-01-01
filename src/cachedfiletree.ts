@@ -246,9 +246,9 @@ export class CachedFileTree {
         this.recalcTree(this.tree);
     }
 
-    updatePath(path: string, name: string) {
+    updatePath(path: string, name: string): string | undefined {
         const entry = this.findEntry(path);
-        if (entry === undefined) return;
+        if (entry === undefined) return undefined;
 
         const pathParts = entry.fullpath.split("/");
         pathParts.pop();
@@ -263,6 +263,8 @@ export class CachedFileTree {
             (entry.parent as DirEntry).files.delete(entry.name);
             (entry.parent as DirEntry).files.set(name, newEntry as FileEntry);
         }
+
+        return newEntry.fullpath;
     }
 
     setWanted(path: string, state: boolean, updating: boolean) {

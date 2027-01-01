@@ -210,6 +210,34 @@ function useSelectHandler<TData>(
     return [lastIndex, onRowClick];
 }
 
+// Keyboard focus is tracked by row id while browser focus stays on the table itself,
+// rows can't hold it because they are unmounted when scrolled out of view.
+function useFocusedRow<TData>(
+    rows: Array<Row<TData>>,
+): [number, React.Dispatch<React.SetStateAction<string | undefined>>] {
+    const [focusedId, setFocusedId] = useState<string>();
+    const prevRows = useRef(rows);
+
+    const focusedIndex = useMemo(() => rows.findIndex((row) => row.id === focusedId), [rows, focusedId]);
+
+    useLayoutEffect(() => {
+        const prevIndex = focusedIndex === -1
+            ? prevRows.current.findIndex((row) => row.id === focusedId)
+            : -1;
+        if (prevIndex !== -1) {
+            // focused row has disappeared, switch to the next remaining one or to the previous if there is none
+            const ids = new Set(rows.map((row) => row.id));
+            const isRemaining = (row: Row<TData>) => ids.has(row.id);
+            const newRow = prevRows.current.slice(prevIndex).find(isRemaining)
+                ?? prevRows.current.slice(0, prevIndex).reverse().find(isRemaining);
+            setFocusedId(newRow?.id);
+        }
+        prevRows.current = rows;
+    }, [rows, focusedId, focusedIndex]);
+
+    return [focusedIndex, setFocusedId];
+}
+
 function useTableVirtualizer(count: number): [React.MutableRefObject<HTMLElement | null>, number, Virtualizer<HTMLElement, Element>] {
     const parentRef = useRef<HTMLElement | null>(null);
 
@@ -313,9 +341,28 @@ export function useRowSelected() {
     return useContext(RowSelectedContext);
 }
 
+interface RowActions {
+    // set by the row's name field if it can be renamed
+    renameHandler: React.MutableRefObject<(() => void) | undefined>,
+    focusTable: () => void,
+    onRowIdChange: (newId: string) => void,
+}
+
+const RowActionsContext = React.createContext<RowActions>({
+    renameHandler: { current: undefined },
+    focusTable: () => { },
+    onRowIdChange: () => { },
+});
+
+export function useRowActions() {
+    return useContext(RowActionsContext);
+}
+
 function TableRow<TData>(props: {
     row: Row<TData>,
     selected: boolean,
+    focused: boolean,
+    renameRequested: boolean,
     descendantSelected: boolean,
     expanded: boolean,
     index: number,
@@ -323,6 +370,9 @@ function TableRow<TData>(props: {
     lastIndex: number,
     onRowClick: (e: HIDEvent, i: number, li: number) => void,
     onRowDoubleClick?: (row: TData) => void,
+    setFocusedId: React.Dispatch<React.SetStateAction<string | undefined>>,
+    onRenameHandled: () => void,
+    focusTable: () => void,
     height: number,
     columnSizing: ColumnSizingState,
     columnVisibility: VisibilityState,
@@ -346,52 +396,49 @@ function TableRow<TData>(props: {
     }, [index, lastIndex, onRowClick]);
 
     const ref = useRef<HTMLDivElement>(null);
+    const renameHandler = useRef<() => void>();
 
-    const onKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
-        let newIndex = index;
-        if (e.key === "ArrowDown") {
-            newIndex += 1;
-        } else if (e.key === "ArrowUp") {
-            newIndex -= 1;
-        } else if (e.key === "PageUp" || e.key === "PageDown") {
-            ref.current?.parentElement?.parentElement?.focus();
-            return;
-        } else if (e.key !== "ContextMenu") {
-            return;
-        }
-        e.preventDefault();
-        if (ref.current != null) {
-            if (e.key === "ArrowDown" && ref.current.nextElementSibling != null) {
-                const element = ref.current.nextElementSibling as HTMLElement;
-                element.scrollIntoView({ behavior: "instant", block: "nearest" });
-                element.focus();
-            }
-            if (e.key === "ArrowUp" && ref.current.previousElementSibling != null) {
-                const element = ref.current.previousElementSibling as HTMLElement;
-                element.scrollIntoView({ behavior: "instant", block: "nearest" });
-                element.focus();
-            }
-        }
-        onRowClick({
-            modKey: eventHasModKey(e),
-            shiftKey: e.shiftKey,
-            isRmb: e.key === "ContextMenu",
-        }, newIndex, lastIndex);
-    }, [index, lastIndex, onRowClick]);
+    const { setFocusedId, renameRequested, onRenameHandled, focusTable } = props;
+    const rowId = row.id;
+
+    const onMouseDown = useCallback(() => {
+        setFocusedId(rowId);
+    }, [rowId, setFocusedId]);
+
+    useLayoutEffect(() => {
+        if (!renameRequested) return;
+        renameHandler.current?.();
+        onRenameHandled();
+    }, [renameRequested, onRenameHandled]);
+
+    useLayoutEffect(() => {
+        const element = ref.current;
+        return () => {
+            // keep keyboard working if the row goes away with a focused input or checkbox
+            if (element?.contains(document.activeElement) === true) focusTable();
+        };
+    }, [focusTable]);
+
+    const rowActions = useMemo<RowActions>(() => ({
+        renameHandler,
+        focusTable,
+        onRowIdChange: (newId) => { setFocusedId((id) => id === rowId ? newId : id); },
+    }), [focusTable, rowId, setFocusedId]);
 
     return (
         <div
             ref={ref}
-            className={`tr${props.selected ? " selected" : props.descendantSelected ? " descendant-selected" : ""}`}
+            className={`tr${props.selected ? " selected" : props.descendantSelected ? " descendant-selected" : ""}${props.focused ? " focused" : ""}`}
             style={{ height: `${props.height}px`, transform: `translateY(${props.start}px)` }}
+            onMouseDown={onMouseDown}
             onClick={onMouseEvent}
             onContextMenu={onMouseEvent}
             onDoubleClick={onRowDoubleClick}
-            onKeyDown={onKeyDown}
-            tabIndex={-1}
         >
             <RowSelectedContext.Provider value={props.selected}>
-                <MemoizedInnerRow {...props} />
+                <RowActionsContext.Provider value={rowActions}>
+                    <MemoizedInnerRow {...props} />
+                </RowActionsContext.Provider>
             </RowSelectedContext.Provider>
         </div>
     );
@@ -545,7 +592,80 @@ export function TrguiTable<TData>(props: {
     const [lastIndex, onRowClick] = useSelectHandler(
         table, props.selectedReducer, props.getRowId, props.setCurrent);
 
-    const [parentRef, rowHeight, virtualizer] = useTableVirtualizer(table.getRowModel().rows.length);
+    const { rows } = table.getRowModel();
+    const [parentRef, rowHeight, virtualizer] = useTableVirtualizer(rows.length);
+    const [focusedIndex, setFocusedId] = useFocusedRow(rows);
+    const [renameRequestId, setRenameRequestId] = useState<string>();
+
+    const onRenameHandled = useCallback(() => {
+        setRenameRequestId(undefined);
+    }, []);
+
+    const focusTable = useCallback(() => {
+        parentRef.current?.focus({ preventScroll: true });
+    }, [parentRef]);
+
+    const scrollRowIntoView = useCallback((index: number) => {
+        // virtualizer.scrollToIndex() can leave the row under the horizontal scrollbar
+        const container = parentRef.current;
+        if (container === null) return;
+        const top = index * rowHeight;
+        const bottom = top + rowHeight;
+        if (top < container.scrollTop) {
+            container.scrollTop = top;
+        } else if (bottom > container.scrollTop + container.clientHeight) {
+            container.scrollTop = bottom - container.clientHeight;
+        }
+    }, [parentRef, rowHeight]);
+
+    const onKeyDown = useCallback((e: React.KeyboardEvent<HTMLElement>) => {
+        const focusedRow = focusedIndex === -1 ? undefined : rows[focusedIndex];
+        let newIndex = focusedIndex;
+        if (e.key === "ArrowDown") {
+            newIndex += 1;
+        } else if (e.key === "ArrowUp") {
+            newIndex -= 1;
+        } else if (e.key === "Home") {
+            newIndex = 0;
+        } else if (e.key === "End") {
+            newIndex = rows.length - 1;
+        } else {
+            if (e.key === "F2" && focusedRow !== undefined) {
+                scrollRowIntoView(focusedIndex);
+                setRenameRequestId(focusedRow.id);
+            } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && focusedRow?.getCanExpand() === true) {
+                focusedRow.toggleExpanded(e.key === "ArrowRight");
+            }
+            return;
+        }
+        e.preventDefault();
+        if (newIndex < 0 || newIndex >= rows.length) return;
+        focusTable();
+        setFocusedId(rows[newIndex].id);
+        scrollRowIntoView(newIndex);
+        onRowClick({
+            modKey: eventHasModKey(e),
+            shiftKey: e.shiftKey,
+            isRmb: false,
+        }, newIndex, lastIndex);
+    }, [focusTable, focusedIndex, lastIndex, onRowClick, rows, scrollRowIntoView, setFocusedId]);
+
+    const onContextMenu = useCallback((e: React.MouseEvent<HTMLElement>) => {
+        // Context menu key sends the event to the table, pass it on to the focused row.
+        // Right click and ctrl + click on the empty space are not affected.
+        if (e.target !== e.currentTarget || e.button === 2 || e.ctrlKey) return;
+        const element = e.currentTarget.querySelector(".tr.focused");
+        if (element === null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        element.dispatchEvent(new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            button: 2,
+            clientX: e.currentTarget.getBoundingClientRect().left,
+            clientY: element.getBoundingClientRect().bottom,
+        }));
+    }, []);
 
     const scrollToId = useMemo(() => {
         return table.getRowModel().rows.findIndex(
@@ -594,6 +714,8 @@ export function TrguiTable<TData>(props: {
                 ref={parentRefProxy}
                 className="torrent-table-rows"
                 onScroll={syncHeaderScroll}
+                onKeyDown={onKeyDown}
+                onContextMenu={onContextMenu}
                 tabIndex={-1}
             >
                 <div
@@ -605,19 +727,24 @@ export function TrguiTable<TData>(props: {
                         // stable this prevents flickering row background on scroll
                         .filter((virtualRow, virtualIndex) => (virtualIndex !== 0 || virtualRow.index % 2 === 0))
                         .map((virtualRow) => {
-                            const row = table.getRowModel().rows[virtualRow.index];
+                            const row = rows[virtualRow.index];
                             return <MemoizedTableRow<TData>
                                 key={props.getRowId(row.original)}
                                 {...{
                                     row,
                                     selected: row.getIsSelected(),
                                     descendantSelected: rowsWithSelectedDescendants.has(row.id),
+                                    focused: virtualRow.index === focusedIndex,
+                                    renameRequested: row.id === renameRequestId,
                                     expanded: row.getIsExpanded(),
                                     index: virtualRow.index,
                                     lastIndex,
                                     start: virtualRow.start,
                                     onRowClick,
                                     onRowDoubleClick: props.onRowDoubleClick,
+                                    setFocusedId,
+                                    onRenameHandled,
+                                    focusTable,
                                     height: rowHeight,
                                     columnSizing,
                                     columnVisibility,
@@ -634,7 +761,6 @@ export function TrguiTable<TData>(props: {
 interface EditableNameFieldProps extends React.PropsWithChildren {
     currentName: string,
     onUpdate?: (newName: string, onStart: () => void, onEnd: () => void) => void,
-    onArrowLeftRight?: (key: string) => void,
     extensionLength?: number,
 }
 
@@ -645,6 +771,7 @@ export function EditableNameField(props: EditableNameFieldProps) {
     const [newName, setNewName] = useState("");
     const [isHover, setHover] = useState(false);
     const [isRenaming, setRenaming] = useState(false);
+    const { renameHandler: rowRenameHandler, focusTable } = useRowActions();
 
     const renameHandler = useCallback((e?: React.MouseEvent) => {
         e?.stopPropagation();
@@ -652,7 +779,21 @@ export function EditableNameField(props: EditableNameFieldProps) {
         setNewName(props.currentName.split("/").pop() ?? "");
     }, [props.currentName]);
 
-    const ref = useRef<HTMLDivElement>(null);
+    const canRename = props.onUpdate !== undefined;
+
+    useLayoutEffect(() => {
+        rowRenameHandler.current = canRename ? renameHandler : undefined;
+        return () => {
+            rowRenameHandler.current = undefined;
+        };
+    }, [canRename, renameHandler, rowRenameHandler]);
+
+    const endRenaming = useCallback(() => {
+        // return focus to the table unless user has already moved it elsewhere
+        if (textRef.current !== null && document.activeElement === textRef.current) focusTable();
+        setRenaming(false);
+    }, [focusTable]);
+
     const innerRef = useRef<HTMLDivElement>(null);
     const [showNameTooltip, setShowNameTooltip] = useState(false);
 
@@ -663,19 +804,18 @@ export function EditableNameField(props: EditableNameFieldProps) {
     }, [isHover, isRenaming]);
 
     const onTextKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
+        // keys pressed while editing should not reach the table
+        event.stopPropagation();
         if (event.key === "Enter") {
             props.onUpdate?.(
                 newName,
                 () => {
                     if (textRef.current != null) textRef.current.readOnly = true;
                 },
-                () => { setRenaming(false); });
+                endRenaming);
         }
-        if (event.key === "Escape") {
-            setRenaming(false);
-            ref.current?.focus();
-        }
-    }, [newName, props]);
+        if (event.key === "Escape") endRenaming();
+    }, [endRenaming, newName, props]);
 
     useEffect(() => {
         if (isRenaming && textRef.current != null) {
@@ -684,33 +824,8 @@ export function EditableNameField(props: EditableNameFieldProps) {
         }
     }, [isRenaming, props.currentName, props.extensionLength]);
 
-    useEffect(() => {
-        if (ref.current != null) {
-            const row = ref.current.parentNode?.parentNode as HTMLDivElement;
-            row.onfocus = () => {
-                ref.current?.focus({ preventScroll: true });
-            };
-            return () => {
-                row.onfocus = null;
-            };
-        }
-    }, []);
-
-    const { onArrowLeftRight } = props;
-
-    const onKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
-        if (event.key === "F2" && !isRenaming) {
-            renameHandler();
-        } else if (onArrowLeftRight !== undefined && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
-            onArrowLeftRight(event.key);
-        }
-    }, [isRenaming, onArrowLeftRight, renameHandler]);
-
     return (
         <Box
-            ref={ref}
-            onKeyDown={onKeyDown}
-            tabIndex={-1}
             onMouseEnter={() => { setHover(true); }}
             onMouseLeave={() => { setHover(false); }}
             className={classes.editableNameContainer}
@@ -741,7 +856,7 @@ export function EditableNameField(props: EditableNameFieldProps) {
                 >
                     {props.currentName}
                 </Box>}
-            {isHover && !isRenaming && props.onUpdate !== undefined
+            {isHover && !isRenaming && canRename
                 ? <ActionIcon
                     variant="subtle"
                     onClick={renameHandler}
