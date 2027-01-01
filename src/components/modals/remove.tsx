@@ -26,7 +26,11 @@ import { notifications } from "@mantine/notifications";
 import { useServerSelectedTorrents } from "rpc/torrent";
 import { ConfigContext } from "config";
 
-export function RemoveModal(props: ModalState) {
+interface RemoveModalProps extends ModalState {
+    preselectDeleteData: boolean,
+}
+
+export function RemoveModal(props: RemoveModalProps) {
     const { t } = useTranslation();
     const config = useContext(ConfigContext);
     const serverSelected = useServerSelectedTorrents();
@@ -34,13 +38,15 @@ export function RemoveModal(props: ModalState) {
 
     useEffect(() => {
         if (props.opened) {
-            if (config.values.interface.deleteTorrentData !== "remember selection") {
+            if (props.preselectDeleteData) {
+                setDeleteData(true);
+            } else if (config.values.interface.deleteTorrentData !== "remember selection") {
                 setDeleteData(config.values.interface.deleteTorrentData === "default on");
             } else {
                 setDeleteData(config.values.interface.deleteTorrentDataSelection);
             }
         }
-    }, [config, props.opened]);
+    }, [config, props.opened, props.preselectDeleteData]);
 
     const onDeleteDataChanged = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.currentTarget.checked;

@@ -25,7 +25,7 @@ use tauri_plugin_notification::NotificationExt;
 
 use crate::sound::play_ping;
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, Clone)]
 struct Torrent {
     id: i64,
     name: String,
@@ -36,6 +36,7 @@ struct Torrent {
 #[serde(default)]
 struct Arguments {
     torrents: Vec<Torrent>,
+    removed: Vec<i64>,
 }
 
 #[derive(Deserialize, Debug, Default)]
@@ -43,6 +44,29 @@ struct Arguments {
 struct ServerResponse {
     result: String,
     arguments: Option<Arguments>,
+}
+
+#[derive(Deserialize)]
+struct RequestArguments {
+    ids: Option<serde_json::Value>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Request {
+    arguments: Option<RequestArguments>,
+}
+
+/// How a torrent-get response relates to the torrent cache.
+enum UpdateKind {
+    /// Full list: the cache is replaced.
+    Full,
+    /// Diff request ("recently-active" ids): only changed torrents are
+    /// present, plus the ids of removed ones. The cache is merged.
+    Diff { removed: Vec<i64> },
+    /// Details request (ids array): a single torrent, the rest of the
+    /// cache is kept.
+    Partial,
 }
 
 #[derive(Default)]
@@ -56,18 +80,33 @@ pub struct TorrentCacheHandle(Arc<Mutex<TorrentCache>>);
 pub async fn process_response(
     app: &AppHandle,
     response: &[u8],
+    request: &[u8],
     original_url: &str,
     toast: bool,
     sound: bool,
 ) -> Result<(), String> {
+    // Inspect the request to classify the response. A diff request
+    // ("recently-active") carries only changed torrents plus the ids of
+    // removed ones, so the cache must be merged. A details request (ids array)
+    // carries a single torrent, so the rest of the cache must be kept.
+    let ids = serde_json::from_slice::<Request>(request)
+        .unwrap_or_default()
+        .arguments
+        .and_then(|a| a.ids);
+
     match serde_json::from_slice::<ServerResponse>(response) {
         Ok(server_response) => {
             if server_response.result != "success" {
                 println!("Server returned error {}", server_response.result);
             }
             match server_response.arguments {
-                Some(Arguments { torrents }) => {
-                    process_torrents(app, torrents, original_url, toast, sound).await;
+                Some(Arguments { torrents, removed }) => {
+                    let kind = match ids.as_ref() {
+                        Some(v) if v.as_str() == Some("recently-active") => UpdateKind::Diff { removed },
+                        Some(v) if v.is_array() => UpdateKind::Partial,
+                        _ => UpdateKind::Full,
+                    };
+                    process_torrents(app, torrents, kind, original_url, toast, sound).await;
                 }
                 None => println!("Server returned success but no arguments!"),
             }
@@ -81,14 +120,11 @@ pub async fn process_response(
 async fn process_torrents(
     app: &AppHandle,
     mut torrents: Vec<Torrent>,
+    kind: UpdateKind,
     original_url: &str,
     toast: bool,
     sound: bool,
 ) {
-    // This is a hacky way to determine if details of a single torrent were
-    // requested or a full update. Proper way would be to inspect the request.
-    let partial_update = torrents.len() <= 1;
-
     let mut map = HashMap::<i64, Torrent>::new();
 
     torrents.drain(..).for_each(|t| {
@@ -98,14 +134,14 @@ async fn process_torrents(
     let cache_handle: State<TorrentCacheHandle> = app.state();
     let mut cache = cache_handle.0.lock().await;
 
+    let mut play_sound = false;
+
     if let Some(old_map) = cache.server_data.get::<str>(original_url) {
-        let mut play_sound = false;
-        old_map.iter().for_each(|(id, old_torrent)| {
-            if let Some(new_torrent) = map.get(id) {
-                // If status switches from downloading (4) to seeding (6) or queued to seed (5)
-                // then show a "download complete" notification.
-                // Also check that torrent name is still the same just in case there was a restart
-                // since the last pull and the torrent ids are reassigned.
+        // If status switches from downloading (4) to seeding (6) or queued to
+        // seed (5) then show a "download complete" notification. Torrent name
+        // is checked too, in case a daemon restart reassigned torrent ids.
+        map.iter().for_each(|(id, new_torrent)| {
+            if let Some(old_torrent) = old_map.get(id) {
                 if new_torrent.name == old_torrent.name
                     && new_torrent.status > 4
                     && old_torrent.status == 4
@@ -115,23 +151,39 @@ async fn process_torrents(
                         show_notification(app, new_torrent.name.as_str());
                     }
                 }
-            } else if partial_update {
-                map.insert(
-                    *id,
-                    Torrent {
-                        id: *id,
-                        name: old_torrent.name.clone(),
-                        status: old_torrent.status,
-                    },
-                );
             }
         });
-        if play_sound {
-            async_runtime::spawn_blocking(play_ping);
+    }
+
+    // Diff and Partial responses carry only a subset of the torrents, so they
+    // are merged into the cached entries: the cached map is moved out of the
+    // cache (no cloning) and the response entries folded into it. Removed ids
+    // are applied after the merge, so a torrent reported both changed and
+    // removed is treated as removed.
+    match kind {
+        UpdateKind::Diff { removed } => {
+            let mut merged = cache.server_data.remove(original_url).unwrap_or_default();
+            merged.extend(map);
+            removed.into_iter().for_each(|id| {
+                merged.remove(&id);
+            });
+            cache.server_data.insert(original_url.into(), merged);
+        }
+        UpdateKind::Partial => {
+            let mut merged = cache.server_data.remove(original_url).unwrap_or_default();
+            merged.extend(map);
+            cache.server_data.insert(original_url.into(), merged);
+        }
+        UpdateKind::Full => {
+            cache.server_data.insert(original_url.into(), map);
         }
     }
 
-    cache.server_data.insert(original_url.into(), map);
+    drop(cache);
+
+    if play_sound {
+        async_runtime::spawn_blocking(play_ping);
+    }
 }
 
 fn show_notification(app: &AppHandle, name: &str) {

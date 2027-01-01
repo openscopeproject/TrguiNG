@@ -37,6 +37,7 @@ export default function WebApp() {
                 lastSaveDirs: [],
                 pathMappings: [],
                 intervals: { session: 60, torrents: 5, torrentsMinimized: 60, details: 5 },
+                diffPolling: false,
             };
 
         if (config.values.servers.length === 0) {

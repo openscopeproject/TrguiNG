@@ -251,7 +251,7 @@ async fn proxy_fetch(
 
             let req_body = req.collect().await?.to_bytes();
 
-            match req_builder.body(reqwest::Body::from(req_body)).send().await {
+            match req_builder.body(reqwest::Body::from(req_body.clone())).send().await {
                 Ok(response) => {
                     let is_ok = response.status().is_success();
                     let hyper_response = convert_response(&response);
@@ -263,7 +263,7 @@ async fn proxy_fetch(
                     let response_bytes = response_bytes.unwrap();
 
                     if is_ok && process {
-                        let _ = process_response(app, &response_bytes, url.as_str(), toast, sound)
+                        let _ = process_response(app, &response_bytes, req_body.as_ref(), url.as_str(), toast, sound)
                             .await;
                     }
                     let mut hyper_response =
@@ -312,6 +312,7 @@ fn convert_response(response: &reqwest::Response) -> tauri::http::response::Buil
             );
         });
     }
+
     hyper_response
 }
 

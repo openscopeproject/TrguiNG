@@ -189,6 +189,7 @@ async fn poll(
                     let _ = process_response(
                         app,
                         &response_bytes,
+                        TORRENT_GET_BODY.as_bytes(),
                         connection.url.as_str(),
                         toast,
                         sound,

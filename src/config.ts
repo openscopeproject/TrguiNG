@@ -51,6 +51,7 @@ export interface ServerConfig {
         torrentsMinimized: number,
         details: number,
     },
+    diffPolling: boolean,
 }
 
 export interface SortByConfig {
@@ -70,7 +71,7 @@ export type TableName = typeof TableNames[number];
 
 export type SplitType = "vertical" | "horizontal";
 
-const FilterSections = ["Status", "Directories", "Labels", "Trackers"] as const;
+const FilterSections = ["Status", "Directories", "Labels", "Trackers", "Errors"] as const;
 export type FilterSectionName = typeof FilterSections[number];
 
 const StatusFilters = [
@@ -174,6 +175,7 @@ interface Settings {
         flatFileTree: boolean,
         mainSplit: SplitType,
         skipAddDialog: boolean,
+        grabFocusOnAdd: boolean,
         addTorrentStart: AddTorrentStartOption,
         addTorrentStartSelection: boolean,
         addTorrentSequential: boolean,
@@ -310,6 +312,7 @@ const DefaultSettings: Settings = {
         flatFileTree: false,
         mainSplit: "vertical",
         skipAddDialog: false,
+        grabFocusOnAdd: true,
         addTorrentStart: "default on",
         addTorrentStartSelection: true,
         addTorrentSequential: false,
@@ -539,7 +542,15 @@ export const ServerConfigContext = React.createContext<ServerConfig>({
     expandedDirFilters: [],
     lastSaveDirs: [],
     intervals: { session: 0, torrents: 0, torrentsMinimized: 0, details: 0 },
+    diffPolling: false,
 });
+
+// Diff polling requires rpc-version 15+ (recently-active ids). Legacy configs
+// may hold string values from earlier revisions; anything but true is off.
+export function isDiffPollingEnabled(
+    diffPolling: boolean | undefined, rpcVersion: number): boolean {
+    return diffPolling === true && rpcVersion >= 15;
+}
 
 // Following functions are moved from trutil.ts to minimize dependencies
 
